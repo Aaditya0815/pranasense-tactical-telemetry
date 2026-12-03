@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PranaSense Node A | Modular Quick-Detach Cognitive Grip</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;600;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070b12;
+      --panel-bg: rgba(10, 16, 28, 0.92);
+      --panel-border: rgba(0, 229, 255, 0.28);
+      --cyan: #00e5ff;
+      --cyan-glow: rgba(0, 229, 255, 0.45);
+      --emerald: #00ff88;
+      --amber: #ffaa00;
+      --crimson: #ff2a55;
+      --text-main: #f1f5f9;
+      --text-dim: #8fa1b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      font-family: 'Inter', sans-serif;
+      color: var(--text-main);
+    }
+
+    #webgl-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .cyber-grid-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        radial-gradient(circle at 50% 45%, rgba(0, 229, 255, 0.08) 0%, transparent 65%),
+        linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    header {
+      position: absolute;
+      top: 14px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      padding: 10px 18px;
+      border-radius: 8px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.6), 0 0 16px rgba(0, 229, 255, 0.15);
+      pointer-events: auto;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #00e5ff 0%, #0066ff 100%);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 19px;
+      color: #05080e;
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #fff;
+    }
+
+    .brand-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--cyan);
+      letter-spacing: 1px;
+    }
+
+    .header-pills {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      backdrop-filter: blur(14px);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulseAnim 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.45; }
+    }
+
+    /* Left Controls */
+    .left-controls {
+      position: absolute;
+      top: 84px;
+      left: 20px;
+      width: 260px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 16px;
+      backdrop-filter: blur(14px);
+      z-index: 10;
+      box-shadow: 0 10px 32px rgba(0,0,0,0.65);
+    }
+
+    .panel-header {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      color: var(--cyan);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.18);
+      padding-bottom: 8px;
+    }
+
+    .ctrl-group {
+      margin-bottom: 14px;
+    }
+
+    .ctrl-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: rgba(0, 229, 255, 0.18);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+    }
+
+    .btn.active {
+      background: rgba(0, 229, 255, 0.28);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+    }
+
+    .btn-action {
+      grid-column: span 2;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.3) 0%, rgba(0, 102, 255, 0.3) 100%);
+      border: 1px solid var(--cyan);
+      color: #fff;
+      font-weight: 700;
+      padding: 9px;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.3);
+    }
+
+    .btn-action:hover {
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.5) 0%, rgba(0, 102, 255, 0.5) 100%);
+      box-shadow: 0 0 20px rgba(0, 229, 255, 0.5);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+      min-width: 36px;
+      text-align: right;
+      font-weight: 700;
+    }
+
+    /* Right Inspector */
+    .right-inspector {
+      position: absolute;
+      top: 84px;
+      right: 20px;
+      width: 330px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 18px;
+      backdrop-filter: blur(14px);
+      z-index: 10;
+      box-shadow: 0 10px 32px rgba(0,0,0,0.65);
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+    }
+
+    .spec-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 11px;
+    }
+
+    .spec-item span:first-child {
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .spec-item span:last-child {
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+    }
+
+    .highlight-cyan { color: var(--cyan) !important; font-weight: 700; }
+    .highlight-amber { color: var(--amber) !important; font-weight: 700; }
+    .highlight-emerald { color: var(--emerald) !important; font-weight: 700; }
+    .highlight-crimson { color: var(--crimson) !important; font-weight: 700; }
+
+    .component-card {
+      background: rgba(0, 229, 255, 0.06);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      border-radius: 6px;
+      padding: 12px;
+      margin-top: 14px;
+    }
+
+    .comp-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .comp-role {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      color: var(--amber);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .comp-desc {
+      font-size: 11px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .reflex-test-box {
+      margin-top: 14px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(0, 229, 255, 0.25);
+      border-radius: 6px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .reflex-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      margin-bottom: 8px;
+    }
+
+    .reflex-timer-display {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--emerald);
+      text-shadow: 0 0 12px rgba(0, 255, 136, 0.4);
+      margin: 6px 0;
+    }
+
+    .reflex-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+    }
+
+    .bottom-hud {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 7px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      backdrop-filter: blur(14px);
+      z-index: 10;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+
+    .hud-tip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-dim);
+    }
+
+    .key-badge {
+      background: rgba(255, 255, 255, 0.12);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      font-weight: 700;
+      font-size: 9.5px;
+    }
+
+    .hotspot-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(8, 14, 26, 0.95);
+      border: 1px solid var(--cyan);
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.5);
+      transition: opacity 0.2s ease;
+      opacity: 0;
+      z-index: 5;
+    }
+
+    .hotspot-label::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 4px 4px 0 4px;
+      border-style: solid;
+      border-color: var(--cyan) transparent transparent transparent;
+    }
+
+    .hotspot-label.visible {
+      opacity: 1;
+    }
+
+    .layer-callout {
+      position: absolute;
+      transform: translate(25px, -50%);
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--cyan);
+      background: rgba(6, 12, 22, 0.88);
+      border-left: 2px solid var(--cyan);
+      padding: 4px 10px;
+      border-radius: 0 4px 4px 0;
+      white-space: nowrap;
+      transition: opacity 0.25s ease;
+      opacity: 0;
+      z-index: 5;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    .layer-callout.visible {
+      opacity: 1;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.35); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+  <div class="cyber-grid-overlay"></div>
+  <div id="canvas-container" style="width: 100%; height: 100%;"></div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">C</div>
+      <div>
+        <div class="brand-title">PRANASENSE NODE A</div>
+        <div class="brand-sub">MODULAR QUICK-DETACH ACCESSORY // COGNITIVE READINESS GRIP</div>
+      </div>
+    </div>
+
+    <div class="header-pills">
+      <div class="status-badge">
+        <div class="pulse-dot"></div>
+        <span>COMPLIANCE: <strong style="color: var(--emerald);">ZERO WEAPON MODIFICATION</strong></span>
+      </div>
+      <div class="status-badge">
+        <span style="color: var(--cyan);">INTERFACE: <strong>MIL-STD-1913 QD LATCH</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Controls -->
+  <div class="left-controls">
+    <div class="panel-header">
+      <span>ACCESSORY CONTROLS</span>
+      <span style="font-size: 9.5px; color: var(--emerald);">MODULAR COTS</span>
+    </div>
+
+    <!-- Quick Detach / Attach Rail Switcher -->
+    <div class="ctrl-group">
+      <span class="ctrl-label">Weapon Attachment State</span>
+      <div class="btn-grid">
+        <button class="btn active" id="btn-mount-attached">Attached (Locked)</button>
+        <button class="btn" id="btn-mount-detached">Detached (QD Release)</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Exploded Architecture</span>
+      <div class="slider-row">
+        <input type="range" id="explode-slider" min="0" max="100" value="0">
+        <span class="slider-val" id="explode-val">0%</span>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Chassis & Visuals</span>
+      <div class="btn-grid">
+        <button class="btn" id="btn-xray">X-Ray Hull</button>
+        <button class="btn active" id="btn-labels">Hotspots</button>
+        <button class="btn active" id="btn-haptic-wave">Vibe Waves</button>
+        <button class="btn" id="btn-autorotate">Auto-Orbit</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Live Trial Simulation</span>
+      <div class="btn-grid">
+        <button class="btn btn-action" id="btn-trigger-pulse">⚡ TRIGGER HAPTIC TEST</button>
+        <button class="btn active" id="btn-norm-cog">Baseline (185ms)</button>
+        <button class="btn" id="btn-hypoxic-cog">Hypoxia (+150ms)</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group" style="margin-bottom: 0;">
+      <span class="ctrl-label">Camera Perspectives</span>
+      <div class="btn-grid">
+        <button class="btn" onclick="setCameraView('iso')">Isometric</button>
+        <button class="btn" onclick="setCameraView('qd-clamp')">QD Clamp</button>
+        <button class="btn" onclick="setCameraView('front')">FSR Swell</button>
+        <button class="btn" onclick="setCameraView('side')">Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Inspector -->
+  <div class="right-inspector">
+    <div class="panel-header">
+      <span>MODULAR SYSTEM SPECS</span>
+      <span id="active-badge" class="highlight-emerald">ATTACHED // PATROL READY</span>
+    </div>
+
+    <div class="spec-item">
+      <span>Accessory Category</span>
+      <span class="highlight-cyan">Modular Add-On (100% Detachable)</span>
+    </div>
+    <div class="spec-item">
+      <span>Weapon Modification</span>
+      <span class="highlight-emerald">NONE (0% Firearm Alteration)</span>
+    </div>
+    <div class="spec-item">
+      <span>Rail Standard</span>
+      <span>MIL-STD-1913 Picatinny / NATO STANAG</span>
+    </div>
+    <div class="spec-item">
+      <span>Locking Mechanism</span>
+      <span class="highlight-amber">Tool-less Quick-Detach (QD) Throw Lever</span>
+    </div>
+    <div class="spec-item">
+      <span>Alternative Mount</span>
+      <span>Trekking Pole / Cane / Baton Sleeve</span>
+    </div>
+    <div class="spec-item">
+      <span>Interchangeability</span>
+      <span class="highlight-cyan">Swap between soldiers in &lt;5 seconds</span>
+    </div>
+    <div class="spec-item">
+      <span>Reflex Sensor</span>
+      <span class="highlight-emerald">Interlink FSR-402 Pressure Array</span>
+    </div>
+    <div class="spec-item">
+      <span>Stimulus Generator</span>
+      <span>12mm Silent ERM Haptic Motor</span>
+    </div>
+    <div class="spec-item">
+      <span>Core MCU</span>
+      <span>Seeed XIAO nRF52840 (&lt;5µA Deep Sleep)</span>
+    </div>
+    <div class="spec-item">
+      <span>Power Source</span>
+      <span>3.7V 300mAh LiPo (&gt;90 Days Mission)</span>
+    </div>
+
+    <!-- Active Interactive Haptic Reflex Test Box -->
+    <div class="reflex-test-box">
+      <div class="reflex-title">INTERACTIVE REACTION TIME</div>
+      <div class="reflex-timer-display" id="reflex-timer">184 ms</div>
+      <div class="reflex-status" id="reflex-status">READY // CLICK 'TRIGGER HAPTIC TEST' OR PRESS SPACE</div>
+      <button class="btn btn-action" id="btn-squeeze-response" style="width: 100%;">SQUEEZE GRIP (SPACEBAR)</button>
+    </div>
+
+    <!-- Component Detail Card -->
+    <div class="component-card" id="component-card">
+      <div class="comp-name" id="comp-title">Tool-less Quick-Detach (QD) Cam Lever</div>
+      <div class="comp-role" id="comp-role">Zero-Weapon-Modification Clamp</div>
+      <div class="comp-desc" id="comp-desc">
+        Enables the Cognitive Readiness Grip to snap onto any existing INSAS, AK-203, or SIG 716 fore-end Picatinny rail in under 3 seconds with zero weapon drilling or alterations. When patrolling on foot without a rifle, it easily unclamps and attaches to trekking poles.
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Tip Bar -->
+  <div class="bottom-hud">
+    <div class="hud-tip">
+      <span class="key-badge">SPACEBAR</span> Squeeze Grip Reflex
+    </div>
+    <div class="hud-tip">
+      <span class="key-badge">L-CLICK + DRAG</span> Rotate
+    </div>
+    <div class="hud-tip">
+      <span class="key-badge">SCROLL</span> Zoom
+    </div>
+    <div class="hud-tip">
+      <span class="key-badge">CLICK COMPONENT</span> Inspect Specs
+    </div>
+  </div>
+
+  <div id="labels-container" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6;"></div>
+
+  <script>
+    /* =========================================================================
+       PRANASENSE NODE A - MODULAR QUICK-DETACH ACCESSORY 3D ENGINE
+       ========================================================================= */
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b12);
+    scene.fog = new THREE.FogExp2(0x070b12, 0.0028);
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 1000);
+    camera.position.set(0, 40, 150);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.35;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2 + 0.2;
+    controls.minDistance = 30;
+    controls.maxDistance = 300;
+    controls.target.set(0, 0, 0);
+
+    /* =========================================================================
+       LIGHTING RIG (Military Studio Spec)
+       ========================================================================= */
+    const ambientLight = new THREE.AmbientLight(0xdce7f5, 0.9);
+    scene.add(ambientLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.9);
+    keyLight.position.set(60, 110, 70);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.bias = -0.0001;
+    scene.add(keyLight);
+
+    const fillCyan = new THREE.DirectionalLight(0x00f2fe, 1.4);
+    fillCyan.position.set(-80, 40, -40);
+    scene.add(fillCyan);
+
+    const rimAmber = new THREE.DirectionalLight(0xffb703, 1.0);
+    rimAmber.position.set(50, -40, -50);
+    scene.add(rimAmber);
+
+    const gridHelper = new THREE.GridHelper(260, 26, 0x00e5ff, 0x14283c);
+    gridHelper.position.y = -46;
+    gridHelper.material.opacity = 0.45;
+    gridHelper.material.transparent = true;
+    scene.add(gridHelper);
+
+    /* =========================================================================
+       3D SCENE ROOT & ACCESSORY GROUPS
+       ========================================================================= */
+    const rootAssembly = new THREE.Group();
+    scene.add(rootAssembly);
+
+    // Fixed Reference: The Rifle Picatinny Rail (Belongs to the firearm)
+    const rifleRailGroup = new THREE.Group();
+    rifleRailGroup.position.set(0, 36, 0);
+    rootAssembly.add(rifleRailGroup);
+
+    // The Detachable Accessory Body (Moves down when detached)
+    const accessoryGroup = new THREE.Group();
+    rootAssembly.add(accessoryGroup);
+
+    // Exploded Architecture sub-layers inside the Accessory Group
+    const layer1_QDClamp = new THREE.Group();
+    const layer2_Chassis = new THREE.Group();
+    const layer3_CorePod = new THREE.Group();
+    const layer4_FSRGrip = new THREE.Group();
+
+    accessoryGroup.add(layer1_QDClamp);
+    accessoryGroup.add(layer2_Chassis);
+    accessoryGroup.add(layer3_CorePod);
+    accessoryGroup.add(layer4_FSRGrip);
+
+    const interactiveObjects = [];
+
+    /* -------------------------------------------------------------------------
+       FIXED WEAPON HOST: MIL-STD-1913 PICATINNY RAIL SECTION (INSAS / AK / SIG)
+       ------------------------------------------------------------------------- */
+    const rifleRailMat = new THREE.MeshStandardMaterial({
+      color: 0x151922,
+      metalness: 0.85,
+      roughness: 0.3
+    });
+
+    // Rail Spine
+    const railSpineGeo = new THREE.BoxGeometry(22, 5.5, 76);
+    const railSpine = new THREE.Mesh(railSpineGeo, rifleRailMat);
+    railSpine.castShadow = true;
+    rifleRailGroup.add(railSpine);
+
+    // Picatinny Recoil Teeth with T-marks (T2, T4, T6, T8...)
+    for (let z = -32; z <= 32; z += 8) {
+      const toothGeo = new THREE.BoxGeometry(22.8, 2.2, 4.8);
+      const tooth = new THREE.Mesh(toothGeo, new THREE.MeshStandardMaterial({ color: 0x0d1117, metalness: 0.9, roughness: 0.2 }));
+      tooth.position.set(0, -3.2, z);
+      rifleRailGroup.add(tooth);
+    }
+
+    // Rifle Handguard Simulation Bar (shows that this is part of the rifle)
+    const handguardGeo = new THREE.BoxGeometry(34, 12, 84);
+    const handguardMat = new THREE.MeshStandardMaterial({ color: 0x0b0e14, metalness: 0.4, roughness: 0.8 });
+    const handguard = new THREE.Mesh(handguardGeo, handguardMat);
+    handguard.position.set(0, 8.5, 0);
+    rifleRailGroup.add(handguard);
+
+    // Silk White Laser-Engraved Markings on Rifle Rail
+    const railCanvas = document.createElement('canvas');
+    railCanvas.width = 1024; railCanvas.height = 128;
+    const rCtx = railCanvas.getContext('2d');
+    rCtx.fillStyle = '#0b0e14'; rCtx.fillRect(0,0,1024,128);
+    rCtx.fillStyle = '#ffffff'; rCtx.font = 'bold 36px monospace';
+    rCtx.fillText('MIL-STD-1913 // SERVICE WEAPON RAIL [NON-INVASIVE]', 40, 75);
+    const railTex = new THREE.CanvasTexture(railCanvas);
+    const railLabelMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(74, 8),
+      new THREE.MeshBasicMaterial({ map: railTex })
+    );
+    railLabelMesh.position.set(17.1, 7.5, 0);
+    railLabelMesh.rotation.y = Math.PI / 2;
+    rifleRailGroup.add(railLabelMesh);
+
+    rifleRailGroup.userData = {
+      name: "Standard Rifle Picatinny Rail (Host Platform)",
+      role: "Factory-Standard Tactical Rail",
+      desc: "Existing MIL-STD-1913 lower fore-end rail on the soldier's standard-issue rifle (INSAS, AK-203, SIG 716). PranaSense clamps directly onto this rail with ZERO modification to the rifle mechanism."
+    };
+    railSpine.userData = rifleRailGroup.userData;
+    interactiveObjects.push(railSpine);
+
+    /* -------------------------------------------------------------------------
+       LAYER 1: QUICK-DETACH (QD) CAM CLAMP & STEEL THROW-LEVER
+       ------------------------------------------------------------------------- */
+    const qdMat = new THREE.MeshStandardMaterial({
+      color: 0x2b3340,
+      metalness: 0.9,
+      roughness: 0.2
+    });
+
+    // Clamp Upper Saddle
+    const clampSaddleGeo = new THREE.BoxGeometry(27, 9, 52);
+    const clampSaddle = new THREE.Mesh(clampSaddleGeo, qdMat);
+    clampSaddle.position.set(0, 31, 0);
+    clampSaddle.castShadow = true;
+    layer1_QDClamp.add(clampSaddle);
+
+    // Steel Recoil Cross-Lug (Locks into rail slot)
+    const recoilLugGeo = new THREE.BoxGeometry(22, 3.8, 5.0);
+    const recoilLug = new THREE.Mesh(recoilLugGeo, new THREE.MeshStandardMaterial({ color: 0xd0d7de, metalness: 0.95, roughness: 0.15 }));
+    recoilLug.position.set(0, 36.2, 0);
+    layer1_QDClamp.add(recoilLug);
+
+    // Quick-Detach (QD) Throw Lever (Can rotate when detached)
+    const qdLeverPivot = new THREE.Group();
+    qdLeverPivot.position.set(14.5, 31, 0);
+    layer1_QDClamp.add(qdLeverPivot);
+
+    const leverArmGeo = new THREE.BoxGeometry(4, 7, 24);
+    const leverArm = new THREE.Mesh(leverArmGeo, new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.85, roughness: 0.25 }));
+    leverArm.position.set(0, 0, 10);
+    qdLeverPivot.add(leverArm);
+
+    const leverPinGeo = new THREE.CylinderGeometry(3.5, 3.5, 10, 16);
+    const leverPin = new THREE.Mesh(leverPinGeo, new THREE.MeshStandardMaterial({ color: 0x11161f, metalness: 0.9, roughness: 0.2 }));
+    qdLeverPivot.add(leverPin);
+
+    clampSaddle.userData = {
+      name: "Quick-Detach (QD) Tool-less Rail Clamp",
+      role: "Non-Invasive Weapon Attachment Mechanism",
+      desc: "Patented cam-lever quick-detach clamp. Allows 3-second tool-less attachment or removal from any standard weapon. Requires zero drilling, tapping, or permanent modification to service firearms."
+    };
+    leverArm.userData = clampSaddle.userData;
+    interactiveObjects.push(clampSaddle, leverArm);
+
+    /* -------------------------------------------------------------------------
+       LAYER 2: TACTICAL PA66 POLYMER MODULAR GRIP CHASSIS
+       ------------------------------------------------------------------------- */
+    const polymerMat = new THREE.MeshStandardMaterial({
+      color: 0x1a212b,
+      metalness: 0.25,
+      roughness: 0.65
+    });
+
+    // Ergonomic Forward Angled Grip Body
+    const gripBodyGeo = new THREE.BoxGeometry(26, 60, 38);
+    const gripBody = new THREE.Mesh(gripBodyGeo, polymerMat);
+    gripBody.position.set(0, -2, -2);
+    gripBody.rotation.x = 0.12;
+    gripBody.castShadow = true;
+    gripBody.receiveShadow = true;
+    layer2_Chassis.add(gripBody);
+
+    // Modular Lower Base Cap (Allows swap to trekking pole sleeve)
+    const baseCapGeo = new THREE.BoxGeometry(28, 8, 42);
+    const baseCap = new THREE.Mesh(baseCapGeo, polymerMat);
+    baseCap.position.set(0, -34, -5);
+    baseCap.rotation.x = 0.12;
+    layer2_Chassis.add(baseCap);
+
+    // Gold-Plated Pogo Magnetic Charging Contact Points
+    for (let x = -6; x <= 6; x += 12) {
+      const pinGeo = new THREE.CylinderGeometry(1.6, 1.6, 2.5, 16);
+      const pinMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.95, roughness: 0.1 });
+      const pin = new THREE.Mesh(pinGeo, pinMat);
+      pin.position.set(x, -38.5, -5.5);
+      layer2_Chassis.add(pin);
+    }
+
+    gripBody.userData = {
+      name: "Tactical PA66 Modular Grip Housing",
+      role: "Sub-Zero Rugged Enclosure (-40°C to +55°C)",
+      desc: "MIL-STD-810H compliant fiberglass-reinforced housing. Acts as both a weapon accessory and a standalone ergonomic grip that can be clipped onto a trekking pole or carried in hand."
+    };
+    interactiveObjects.push(gripBody);
+
+    /* -------------------------------------------------------------------------
+       LAYER 3: CORE AVIONICS & HAPTIC STIMULUS ENGINE
+       ------------------------------------------------------------------------- */
+    const pcbGeo = new THREE.BoxGeometry(18, 52, 1.8);
+    const pcbMat = new THREE.MeshStandardMaterial({ color: 0x082416, roughness: 0.45, metalness: 0.3 });
+    const mainPcb = new THREE.Mesh(pcbGeo, pcbMat);
+    mainPcb.position.set(0, -2, -1);
+    mainPcb.castShadow = true;
+    layer3_CorePod.add(mainPcb);
+
+    // Seeed Studio XIAO nRF52840 Module
+    const xiaoGroup = new THREE.Group();
+    xiaoGroup.position.set(0, 14, 0.4);
+
+    const xiaoBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(14, 18, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0x091b10, roughness: 0.4 })
+    );
+    xiaoGroup.add(xiaoBoard);
+
+    const shieldCan = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 11, 2.0),
+      new THREE.MeshStandardMaterial({ color: 0xd8e2dc, metalness: 0.9, roughness: 0.15 })
+    );
+    shieldCan.position.set(0, 0, 1.1);
+    shieldCan.castShadow = true;
+    xiaoGroup.add(shieldCan);
+
+    const xiaoCanvas = document.createElement('canvas');
+    xiaoCanvas.width = 256; xiaoCanvas.height = 256;
+    const xCtx = xiaoCanvas.getContext('2d');
+    xCtx.fillStyle = '#d8e2dc'; xCtx.fillRect(0,0,256,256);
+    xCtx.fillStyle = '#05080e'; xCtx.font = 'bold 28px monospace';
+    xCtx.fillText('SEEED XIAO', 30, 80);
+    xCtx.fillStyle = '#0066cc'; xCtx.font = 'bold 24px monospace';
+    xCtx.fillText('nRF52840', 30, 130);
+    xCtx.fillStyle = '#444'; xCtx.font = '18px monospace';
+    xCtx.fillText('BLE 5.0 Coded', 30, 175);
+    const xTex = new THREE.CanvasTexture(xiaoCanvas);
+    const xLabel = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), new THREE.MeshBasicMaterial({ map: xTex }));
+    xLabel.position.set(0, 0, 2.12);
+    xiaoGroup.add(xLabel);
+
+    xiaoGroup.userData = {
+      name: "Seeed Studio XIAO nRF52840 Controller",
+      role: "1000 Hz Reaction Timer & Deep-Sleep Power Engine",
+      desc: "Arm Cortex-M4F 64MHz MCU with 1ms hardware-timer resolution. Draws <5µA in deep sleep. Delivers randomized tactile testing intervals and computes reaction degradation percentages."
+    };
+    shieldCan.userData = xiaoGroup.userData;
+    interactiveObjects.push(shieldCan);
+    layer3_CorePod.add(xiaoGroup);
+
+    // 12mm ERM Coin Haptic Motor
+    const ermGroup = new THREE.Group();
+    ermGroup.position.set(0, -2, 0.6);
+
+    const ermBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(6, 6, 3.2, 32),
+      new THREE.MeshStandardMaterial({ color: 0xd0d7de, metalness: 0.95, roughness: 0.15 })
+    );
+    ermBody.rotateX(Math.PI / 2);
+    ermGroup.add(ermBody);
+
+    const gasket = new THREE.Mesh(
+      new THREE.TorusGeometry(6.2, 0.8, 8, 32),
+      new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x0099cc, emissiveIntensity: 0.6, roughness: 0.3 })
+    );
+    ermGroup.add(gasket);
+
+    ermGroup.userData = {
+      name: "12mm ERM Silent Haptic Coin Motor",
+      role: "Subconscious Tactile Stimulus Delivery",
+      desc: "High-G silent coin vibration motor. Delivers a subtle 150ms vibratory pulse to test reflexes without alerting the enemy or requiring visual attention."
+    };
+    ermBody.userData = ermGroup.userData;
+    interactiveObjects.push(ermBody);
+    layer3_CorePod.add(ermGroup);
+
+    // 3.7V 300mAh LiPo Cell with Power Gating
+    const battGeo = new THREE.BoxGeometry(16, 22, 8);
+    const battMat = new THREE.MeshStandardMaterial({ color: 0x283340, metalness: 0.85, roughness: 0.25 });
+    const battery = new THREE.Mesh(battGeo, battMat);
+    battery.position.set(0, -20, -2);
+    battery.castShadow = true;
+
+    const bCanvas = document.createElement('canvas');
+    bCanvas.width = 256; bCanvas.height = 256;
+    const bCtx = bCanvas.getContext('2d');
+    bCtx.fillStyle = '#1e2836'; bCtx.fillRect(0,0,256,256);
+    bCtx.fillStyle = '#00ff88'; bCtx.font = 'bold 24px monospace';
+    bCtx.fillText('LiPo 3.7V 300mAh', 20, 80);
+    bCtx.fillStyle = '#00e5ff'; bCtx.font = '18px monospace';
+    bCtx.fillText('>90 DAY ENDURANCE', 20, 130);
+    bCtx.fillStyle = '#aaa'; bCtx.font = '14px monospace';
+    bCtx.fillText('SUB-ZERO FROST PROOF', 20, 170);
+    const bTex = new THREE.CanvasTexture(bCanvas);
+    const bLabel = new THREE.Mesh(new THREE.PlaneGeometry(14, 18), new THREE.MeshBasicMaterial({ map: bTex }));
+    bLabel.position.set(0, 0, 4.02);
+    battery.add(bLabel);
+
+    battery.userData = {
+      name: "3.7V 300mAh Sub-Zero LiPo Battery",
+      role: "Autonomous Power Unit (>90 Days Deployment)",
+      desc: "Internal power supply providing over 90 days of mission life without requiring external power from the firearm."
+    };
+    battery.userData = battery.userData;
+    interactiveObjects.push(battery);
+    layer3_CorePod.add(battery);
+
+    /* -------------------------------------------------------------------------
+       LAYER 4: TACTICAL FINGER SWELL & FSR-402 FORCE SENSOR
+       ------------------------------------------------------------------------- */
+    const rubberMat = new THREE.MeshStandardMaterial({
+      color: 0x141a24,
+      metalness: 0.1,
+      roughness: 0.85
+    });
+
+    const palmPlateGeo = new THREE.BoxGeometry(25.6, 58, 8);
+    const palmPlate = new THREE.Mesh(palmPlateGeo, rubberMat);
+    palmPlate.position.set(0, -2, 17);
+    palmPlate.rotation.x = 0.12;
+    palmPlate.castShadow = true;
+    layer4_FSRGrip.add(palmPlate);
+
+    for (let y = -20; y <= 20; y += 8) {
+      const ridgeGeo = new THREE.BoxGeometry(23, 2.5, 1.8);
+      const ridge = new THREE.Mesh(ridgeGeo, new THREE.MeshStandardMaterial({ color: 0x222a36, roughness: 0.9 }));
+      ridge.position.set(0, y, 4.5);
+      palmPlate.add(ridge);
+    }
+
+    // Interlink FSR-402 Force Sensor Pad
+    const fsrGeo = new THREE.CylinderGeometry(8.5, 8.5, 1.4, 32);
+    fsrGeo.rotateX(Math.PI / 2);
+    const fsrMat = new THREE.MeshStandardMaterial({
+      color: 0x00e5ff,
+      emissive: 0x0088aa,
+      emissiveIntensity: 0.5,
+      roughness: 0.25
+    });
+    const fsrPad = new THREE.Mesh(fsrGeo, fsrMat);
+    fsrPad.position.set(0, 4, 4.6);
+    palmPlate.add(fsrPad);
+
+    const fsrRing = new THREE.Mesh(
+      new THREE.RingGeometry(4.5, 6.5, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+    );
+    fsrRing.position.set(0, 4, 5.35);
+    palmPlate.add(fsrRing);
+
+    fsrPad.userData = {
+      name: "Interlink FSR-402 Squeeze Sensor Pad",
+      role: "Reflex Reaction Interrupt Trigger",
+      desc: "Captures the reflexive finger squeeze. A microsecond GPIO interrupt immediately halts the hardware timer when the soldier clenches upon sensing the haptic vibration."
+    };
+    interactiveObjects.push(fsrPad);
+
+    /* =========================================================================
+       DYNAMIC HAPTIC VIBRATION SHOCKWAVES
+       ========================================================================= */
+    const hapticWaveGroup = new THREE.Group();
+    scene.add(hapticWaveGroup);
+
+    const hapticRings = [];
+    for (let i = 0; i < 5; i++) {
+      const ringGeo = new THREE.RingGeometry(10 + i * 6, 12 + i * 6, 32);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x00e5ff,
+        transparent: true,
+        opacity: 0.65 - i * 0.1,
+        side: THREE.DoubleSide
+      });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.position.set(0, -2, 4);
+      hapticWaveGroup.add(ring);
+      hapticRings.push(ring);
+    }
+
+    /* =========================================================================
+       3D ANNOTATIONS & FLOATING CALLOUTS
+       ========================================================================= */
+    const hotspotsData = [
+      { pos: new THREE.Vector3(0, 42, 0), text: "MIL-STD-1913 Factory Weapon Rail" },
+      { pos: new THREE.Vector3(15, 31, 10), text: "Quick-Detach (QD) Throw Lever" },
+      { pos: new THREE.Vector3(0, 14, 2), text: "Seeed XIAO nRF52840 (Deep Sleep)" },
+      { pos: new THREE.Vector3(0, -2, 2), text: "12mm Silent ERM Haptic Motor" },
+      { pos: new THREE.Vector3(0, -20, -2), text: "300mAh LiPo (>90 Day Endurance)" },
+      { pos: new THREE.Vector3(0, 4, 22), text: "Interlink FSR-402 Force Array" }
+    ];
+
+    const labelsContainer = document.getElementById('labels-container');
+    const hotspotElements = [];
+
+    hotspotsData.forEach((h) => {
+      const div = document.createElement('div');
+      div.className = 'hotspot-label';
+      div.innerText = h.text;
+      labelsContainer.appendChild(div);
+      hotspotElements.push({ elem: div, pos3d: h.pos });
+    });
+
+    let hotspotsVisible = true;
+
+    // Layer Callouts for Exploded Architecture
+    const layerCalloutsData = [
+      { text: "LAYER 1: Tool-less Quick-Detach (QD) Cam Clamp", group: layer1_QDClamp },
+      { text: "LAYER 2: PA66 Modular Polymer Enclosure", group: layer2_Chassis },
+      { text: "LAYER 3: Seeed XIAO nRF52840 + ERM Haptic Core", group: layer3_CorePod },
+      { text: "LAYER 4: Ergonomic Swell & FSR-402 Reflex Array", group: layer4_FSRGrip }
+    ];
+
+    const layerCalloutElements = layerCalloutsData.map((item) => {
+      const div = document.createElement('div');
+      div.className = 'layer-callout';
+      div.innerText = item.text;
+      labelsContainer.appendChild(div);
+      return { div, group: item.group };
+    });
+
+    function updateFloatingUI() {
+      const tempV = new THREE.Vector3();
+
+      if (hotspotsVisible) {
+        hotspotElements.forEach(item => {
+          tempV.copy(item.pos3d);
+          tempV.applyMatrix4(rootAssembly.matrixWorld);
+          tempV.project(camera);
+
+          if (tempV.z > 1.0) {
+            item.elem.classList.remove('visible');
+            return;
+          }
+
+          const x = (tempV.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-(tempV.y * 0.5) + 0.5) * window.innerHeight;
+
+          item.elem.style.left = `${x}px`;
+          item.elem.style.top = `${y}px`;
+          item.elem.classList.add('visible');
+        });
+      } else {
+        hotspotElements.forEach(item => item.elem.classList.remove('visible'));
+      }
+
+      if (explosionProgress > 0.2) {
+        layerCalloutElements.forEach(item => {
+          tempV.set(38, 0, 0);
+          tempV.applyMatrix4(item.group.matrixWorld);
+          tempV.project(camera);
+
+          if (tempV.z > 1.0) {
+            item.div.classList.remove('visible');
+            return;
+          }
+
+          const x = (tempV.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-(tempV.y * 0.5) + 0.5) * window.innerHeight;
+
+          item.div.style.left = `${x}px`;
+          item.div.style.top = `${y}px`;
+          item.div.classList.add('visible');
+        });
+      } else {
+        layerCalloutElements.forEach(item => item.div.classList.remove('visible'));
+      }
+    }
+
+    /* =========================================================================
+       ATTACH / DETACH ANIMATION LOGIC (NON-INVASIVE ACCESSORY DEMO)
+       ========================================================================= */
+    let isAttached = true;
+    const btnAttached = document.getElementById('btn-mount-attached');
+    const btnDetached = document.getElementById('btn-mount-detached');
+    const activeBadge = document.getElementById('active-badge');
+
+    btnAttached.addEventListener('click', () => {
+      isAttached = true;
+      btnAttached.classList.add('active');
+      btnDetached.classList.remove('active');
+      activeBadge.innerText = "ATTACHED // PATROL READY";
+      activeBadge.className = "highlight-emerald";
+
+      // Smoothly animate accessory upward to rail and close lever
+      animateAccessoryMount(0, 0); // Y offset = 0, lever rot = 0
+    });
+
+    btnDetached.addEventListener('click', () => {
+      isAttached = false;
+      btnDetached.classList.add('active');
+      btnAttached.classList.remove('active');
+      activeBadge.innerText = "DETACHED ACCESSORY (STANDALONE)";
+      activeBadge.className = "highlight-amber";
+
+      // Smoothly slide accessory down from rail and open QD lever to 45 deg
+      animateAccessoryMount(-24, Math.PI / 3);
+    });
+
+    function animateAccessoryMount(targetY, targetRot) {
+      const startY = accessoryGroup.position.y;
+      const startRot = qdLeverPivot.rotation.y;
+      let f = 0;
+      const dur = 30;
+
+      function step() {
+        f++;
+        const p = f / dur;
+        const ease = p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p;
+        accessoryGroup.position.y = THREE.MathUtils.lerp(startY, targetY, ease);
+        qdLeverPivot.rotation.y = THREE.MathUtils.lerp(startRot, targetRot, ease);
+        if (f < dur) requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    /* =========================================================================
+       LIVE REACTION TIME TEST & COGNITIVE LOAD PROTOCOL
+       ========================================================================= */
+    const timerDisplay = document.getElementById('reflex-timer');
+    const statusDisplay = document.getElementById('reflex-status');
+    const btnTrigger = document.getElementById('btn-trigger-pulse');
+    const btnSqueeze = document.getElementById('btn-squeeze-response');
+
+    let trialState = 'idle';
+    let stimulusStartTime = 0;
+    let stimulusTimeout = null;
+    let isHypoxicSim = false;
+
+    function startHapticTrial() {
+      if (trialState === 'waiting_stimulus' || trialState === 'active_pulse') return;
+
+      trialState = 'waiting_stimulus';
+      statusDisplay.innerText = "STANDBY // STIMULUS SCHEDULED (RANDOM INTERVAL)...";
+      statusDisplay.style.color = "var(--amber)";
+      timerDisplay.innerText = "--- ms";
+      timerDisplay.style.color = "var(--amber)";
+
+      const delay = 1500 + Math.random() * 2000;
+      stimulusTimeout = setTimeout(fireStimulus, delay);
+    }
+
+    function fireStimulus() {
+      trialState = 'active_pulse';
+      stimulusStartTime = performance.now();
+      statusDisplay.innerText = "⚡ VIBRATION ACTIVE! SQUEEZE NOW!";
+      statusDisplay.style.color = "var(--cyan)";
+      timerDisplay.style.color = "var(--cyan)";
+
+      fsrPad.material.emissiveIntensity = 1.2;
+      ermBody.material.emissiveIntensity = 1.5;
+    }
+
+    function recordSqueeze() {
+      if (trialState === 'waiting_stimulus') {
+        clearTimeout(stimulusTimeout);
+        trialState = 'idle';
+        statusDisplay.innerText = "ANTICIPATION FAULT (FALSE ALARM) // WAIT FOR PULSE";
+        statusDisplay.style.color = "var(--crimson)";
+        timerDisplay.innerText = "ERR";
+        timerDisplay.style.color = "var(--crimson)";
+        return;
+      }
+
+      if (trialState === 'active_pulse') {
+        const rawDelta = performance.now() - stimulusStartTime;
+        trialState = 'idle';
+
+        let finalDelta = Math.round(rawDelta);
+        if (isHypoxicSim) {
+          finalDelta = Math.max(340, finalDelta + 145);
+        }
+
+        timerDisplay.innerText = `${finalDelta} ms`;
+
+        if (finalDelta < 240) {
+          statusDisplay.innerText = `NOMINAL ACCLIMATIZED REFLEX (${finalDelta}ms) // DANA BENCHMARK PASS`;
+          statusDisplay.style.color = "var(--emerald)";
+          timerDisplay.style.color = "var(--emerald)";
+          activeBadge.innerText = isAttached ? "ATTACHED // ACCLIMATIZED" : "DETACHED // ACCLIMATIZED";
+          activeBadge.className = "highlight-emerald";
+        } else {
+          statusDisplay.innerText = `HYPOXIC COGNITIVE SLOWDOWN (${finalDelta}ms) // +${finalDelta - 185}ms DELTA ALERT`;
+          statusDisplay.style.color = "var(--crimson)";
+          timerDisplay.style.color = "var(--crimson)";
+          activeBadge.innerText = "COGNITIVE DECAY DETECTED";
+          activeBadge.className = "highlight-crimson";
+        }
+
+        fsrPad.material.emissiveIntensity = 0.5;
+        ermBody.material.emissiveIntensity = 0.0;
+      }
+    }
+
+    btnTrigger.addEventListener('click', startHapticTrial);
+    btnSqueeze.addEventListener('click', recordSqueeze);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (trialState === 'idle') startHapticTrial();
+        else recordSqueeze();
+      }
+    });
+
+    const btnNormCog = document.getElementById('btn-norm-cog');
+    const btnHypoxicCog = document.getElementById('btn-hypoxic-cog');
+
+    btnNormCog.addEventListener('click', () => {
+      isHypoxicSim = false;
+      btnNormCog.classList.add('active');
+      btnHypoxicCog.classList.remove('active');
+      timerDisplay.innerText = "184 ms";
+      timerDisplay.style.color = "var(--emerald)";
+      statusDisplay.innerText = "BASELINE NORMAL // PREFRONTAL CORTEX INTACT";
+      statusDisplay.style.color = "var(--emerald)";
+      activeBadge.innerText = isAttached ? "ATTACHED // ACCLIMATIZED" : "DETACHED // ACCLIMATIZED";
+      activeBadge.className = "highlight-emerald";
+    });
+
+    btnHypoxicCog.addEventListener('click', () => {
+      isHypoxicSim = true;
+      btnHypoxicCog.classList.add('active');
+      btnNormCog.classList.remove('active');
+      timerDisplay.innerText = "368 ms";
+      timerDisplay.style.color = "var(--crimson)";
+      statusDisplay.innerText = "COGNITIVE DECAY (+89% SLOWDOWN) // HYPOXIA / SERIAL-7s LOAD";
+      statusDisplay.style.color = "var(--crimson)";
+      activeBadge.innerText = "COGNITIVE DECAY DETECTED";
+      activeBadge.className = "highlight-crimson";
+    });
+
+    /* =========================================================================
+       UI CONTROLS & EVENT LISTENERS
+       ========================================================================= */
+    const explodeSlider = document.getElementById('explode-slider');
+    const explodeVal = document.getElementById('explode-val');
+    let explosionProgress = 0;
+
+    explodeSlider.addEventListener('input', (e) => {
+      explosionProgress = e.target.value / 100;
+      explodeVal.innerText = `${e.target.value}%`;
+      applyExplosion(explosionProgress);
+    });
+
+    function applyExplosion(factor) {
+      layer1_QDClamp.position.y = factor * 35;
+      layer2_Chassis.position.z = -factor * 25;
+      layer3_CorePod.position.x = factor * 30;
+      layer4_FSRGrip.position.z = factor * 35;
+    }
+
+    let isXray = false;
+    const btnXray = document.getElementById('btn-xray');
+    btnXray.addEventListener('click', () => {
+      isXray = !isXray;
+      btnXray.classList.toggle('active', isXray);
+      polymerMat.transparent = isXray;
+      polymerMat.opacity = isXray ? 0.35 : 1.0;
+      polymerMat.needsUpdate = true;
+    });
+
+    const btnLabels = document.getElementById('btn-labels');
+    btnLabels.addEventListener('click', () => {
+      hotspotsVisible = !hotspotsVisible;
+      btnLabels.classList.toggle('active', hotspotsVisible);
+    });
+
+    let showHapticWaves = true;
+    const btnHapticWave = document.getElementById('btn-haptic-wave');
+    btnHapticWave.addEventListener('click', () => {
+      showHapticWaves = !showHapticWaves;
+      btnHapticWave.classList.toggle('active', showHapticWaves);
+      hapticWaveGroup.visible = showHapticWaves;
+    });
+
+    let autoRotate = false;
+    const btnAutoRotate = document.getElementById('btn-autorotate');
+    btnAutoRotate.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      btnAutoRotate.classList.toggle('active', autoRotate);
+      controls.autoRotate = autoRotate;
+      controls.autoRotateSpeed = 1.6;
+    });
+
+    function setCameraView(preset) {
+      if (preset === 'front') gsapAnimateCamera(0, 0, 110, 0, 0, 0);
+      else if (preset === 'iso') gsapAnimateCamera(0, 40, 150, 0, 0, 0);
+      else if (preset === 'qd-clamp') gsapAnimateCamera(35, 45, 60, 0, 30, 0);
+      else if (preset === 'side') gsapAnimateCamera(130, 10, 0, 0, 0, 0);
+    }
+
+    function gsapAnimateCamera(tx, ty, tz, lx, ly, lz) {
+      const startPos = camera.position.clone();
+      const endPos = new THREE.Vector3(tx, ty, tz);
+      const startTarget = controls.target.clone();
+      const endTarget = new THREE.Vector3(lx, ly, lz);
+
+      let t = 0;
+      const duration = 35;
+      function step() {
+        t++;
+        const p = t / duration;
+        const ease = p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p;
+        camera.position.lerpVectors(startPos, endPos, ease);
+        controls.target.lerpVectors(startTarget, endTarget, ease);
+        controls.update();
+        if (t < duration) requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    /* =========================================================================
+       RAYCASTING COMPONENT INSPECTION
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    const compTitle = document.getElementById('comp-title');
+    const compRole = document.getElementById('comp-role');
+    const compDesc = document.getElementById('comp-desc');
+
+    function onPointerDown(event) {
+      if (event.target.tagName !== 'CANVAS') return;
+
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveObjects, true);
+
+      if (intersects.length > 0) {
+        let hit = intersects[0].object;
+        while (hit && !hit.userData.name && hit.parent) hit = hit.parent;
+
+        if (hit && hit.userData && hit.userData.name) {
+          compTitle.innerText = hit.userData.name;
+          compRole.innerText = hit.userData.role || "SYSTEM MODULE";
+          compDesc.innerText = hit.userData.desc || "Operational module of Node A.";
+
+          if (hit === fsrPad && trialState === 'active_pulse') {
+            recordSqueeze();
+          }
+
+          const origScale = hit.scale.clone();
+          hit.scale.multiplyScalar(1.1);
+          setTimeout(() => hit.scale.copy(origScale), 180);
+        }
+      }
+    }
+
+    window.addEventListener('pointerdown', onPointerDown);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       ANIMATION LOOP
+       ========================================================================= */
+    let clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const elapsedTime = clock.getElapsedTime();
+
+      if (showHapticWaves) {
+        const isPulsing = (trialState === 'active_pulse');
+        hapticRings.forEach((ring, idx) => {
+          const speed = isPulsing ? 3.5 : 1.2;
+          const t = (elapsedTime * speed + idx * 0.3) % 1.5;
+          const scale = 1 + t * 2.4;
+          ring.scale.set(scale, scale, 1);
+          ring.material.opacity = Math.max(0, (isPulsing ? 0.9 : 0.45) - t * 0.4);
+          ring.material.color.setHex(isPulsing ? 0x00ff88 : 0x00e5ff);
+        });
+      }
+
+      if (trialState === 'active_pulse') {
+        const jitter = Math.sin(elapsedTime * 85) * 0.35;
+        ermGroup.position.x = jitter;
+      } else {
+        ermGroup.position.x = 0;
+      }
+
+      controls.update();
+      updateFloatingUI();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>

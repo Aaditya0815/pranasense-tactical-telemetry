@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>PranaSense — Tactical Readiness Command Interface</title>
+<style>
+/* ── DESIGN TOKENS ────────────────────────────────── */
+:root {
+  --bg:       #05080e;
+  --surface:  #090e1a;
+  --raised:   #0d1425;
+  --border:   #131e30;
+  --border-2: #1a2d46;
+  --border-3: #1f3558;
+
+  --green:    #00f598;
+  --green-d:  rgba(0,245,152,0.10);
+  --amber:    #ffba00;
+  --amber-d:  rgba(255,186,0,0.10);
+  --red:      #ff2e2e;
+  --red-d:    rgba(255,46,46,0.10);
+  --cyan:     #00d9ff;
+  --cyan-d:   rgba(0,217,255,0.07);
+
+  --t1: #ddeeff;
+  --t2: #637fa0;
+  --t3: #2c4460;
+
+  --mono: 'Consolas','Courier New',monospace;
+  --sans: 'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+
+/* ── RESET ────────────────────────────────────────── */
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; overflow:hidden; }
+body {
+  background: var(--bg);
+  color: var(--t1);
+  font-family: var(--sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  transition: box-shadow 0.8s ease;
+}
+body.crit-flash {
+  box-shadow: inset 0 0 90px rgba(255,30,30,0.32);
+}
+
+/* ── APP SHELL ────────────────────────────────────── */
+#app {
+  height: 100vh;
+  display: grid;
+  grid-template-rows: 56px 26px 1fr 52px;
+}
+
+/* ── HEADER ───────────────────────────────────────── */
+#hdr {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border-2);
+  display: flex; align-items: center;
+  padding: 0 18px; gap: 0;
+  position: relative;
+  flex-shrink: 0;
+}
+#hdr::after {
+  content: '';
+  position: absolute; bottom:-1px; left:0; right:0; height:1px;
+  background: linear-gradient(90deg, transparent 5%, rgba(0,217,255,0.35) 40%, transparent 95%);
+}
+
+.hdr-brand { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+.brand-mark {
+  width:32px; height:32px; background:var(--cyan); border-radius:7px;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:13px; color:#000; letter-spacing:-0.5px;
+  box-shadow: 0 0 18px rgba(0,217,255,0.30);
+}
+.brand-name {
+  font-size:14.5px; font-weight:700; color:var(--t1);
+  letter-spacing:3.5px; text-transform:uppercase;
+}
+.brand-tag { font-size:8.5px; color:var(--t3); letter-spacing:1.5px; text-transform:uppercase; margin-top:2px; }
+
+.hdr-div { width:1px; height:32px; background:var(--border); margin:0 18px; flex-shrink:0; }
+
+.hdr-mission { flex:1; text-align:center; }
+.mission-lbl  { font-size:8.5px; color:var(--t3); letter-spacing:2px; text-transform:uppercase; }
+.mission-name { font-size:13.5px; font-weight:700; color:var(--amber); letter-spacing:0.8px; line-height:1.15; }
+.mission-sub  { font-size:9.5px; color:var(--t2); letter-spacing:0.3px; }
+
+.hdr-right { flex-shrink:0; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+#clk {
+  font-family:var(--mono); font-size:17px; font-weight:600;
+  color:var(--cyan); letter-spacing:2px; line-height:1;
+}
+.pills { display:flex; gap:10px; }
+.pill { display:flex; align-items:center; gap:4px; font-size:8.5px; font-family:var(--mono); color:var(--t2); }
+.pdot {
+  width:5px; height:5px; border-radius:50%; flex-shrink:0;
+  animation: pdot-p 2s ease-in-out infinite;
+}
+.pdot.g { background:var(--green); box-shadow:0 0 5px var(--green); }
+.pdot.a { background:var(--amber); box-shadow:0 0 5px var(--amber); animation-duration:1.1s; }
+.pdot.c { background:var(--cyan);  box-shadow:0 0 5px var(--cyan); animation-duration:3s; }
+@keyframes pdot-p { 0%,100%{opacity:1;} 50%{opacity:0.35;} }
+
+/* ── ENV BAR ──────────────────────────────────────── */
+#env {
+  background: #07090f;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 18px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.eseg {
+  display:flex; align-items:center; gap:5px;
+  padding:0 14px; height:100%;
+  font-size:9.5px; font-family:var(--mono); color:var(--t2);
+  border-right:1px solid var(--border);
+  white-space:nowrap;
+}
+.eseg:first-child { padding-left:0; }
+.eseg .ev { font-weight:600; }
+.ev.r { color:var(--red); }
+.ev.a { color:var(--amber); }
+.ev.c { color:var(--cyan); }
+.ev.g { color:var(--green); }
+
+/* ── MAIN ─────────────────────────────────────────── */
+#main {
+  display: grid;
+  grid-template-columns: 1fr 355px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ── SQUAD PANEL ──────────────────────────────────── */
+#squad {
+  padding: 10px 10px 10px 14px;
+  display: flex; flex-direction:column; gap:8px;
+  border-right: 1px solid var(--border-2);
+  min-height:0; overflow:hidden;
+}
+.squad-hdr {
+  display:flex; justify-content:space-between; align-items:center;
+  padding-bottom:7px; border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.squad-hdr-l { font-size:8.5px; font-family:var(--mono); color:var(--t3); letter-spacing:2px; text-transform:uppercase; }
+#squad-sum { font-size:8.5px; font-family:var(--mono); color:var(--green); letter-spacing:1px; }
+
+#squad-grid {
+  display:grid;
+  grid-template-columns:1fr 1fr 1fr;
+  grid-template-rows:1fr 1fr;
+  gap:8px;
+  flex:1;
+  min-height:0;
+}
+
+/* ── SOLDIER CARD ─────────────────────────────────── */
+.sc {
+  background: var(--surface);
+  border: 1px solid var(--border-2);
+  border-left: 3px solid var(--border-3);
+  border-radius: 6px;
+  padding: 9px 10px 8px 9px;
+  display: flex; flex-direction:column;
+  position: relative; overflow:hidden;
+  transition: border-left-color 0.5s, box-shadow 0.5s;
+  min-height:0;
+}
+.sc.stable   { border-left-color:var(--green); }
+.sc.warning  { border-left-color:var(--amber); animation:cw 1.6s ease-in-out infinite alternate; }
+.sc.critical { border-left-color:var(--red);   animation:cc 0.85s ease-in-out infinite alternate; }
+@keyframes cw {
+  from { box-shadow:-1px 0 10px -3px var(--amber); }
+  to   { box-shadow:-1px 0 20px -1px var(--amber); }
+}
+@keyframes cc {
+  from { box-shadow:-1px 0 14px -2px var(--red); }
+  to   { box-shadow:-1px 0 30px  1px var(--red); }
+}
+
+.sc-top { display:flex; justify-content:space-between; align-items:flex-start; flex-shrink:0; }
+.sc-id   { font-size:8px; font-family:var(--mono); color:var(--t3); letter-spacing:0.8px; }
+.sc-name { font-size:12px; font-weight:700; color:var(--t1); line-height:1.15; margin-top:1px; }
+.sc-role { font-size:8px; color:var(--t3); text-transform:uppercase; letter-spacing:1px; margin-top:1px; }
+
+.sbadge {
+  font-size:7.5px; font-weight:700; font-family:var(--mono);
+  letter-spacing:1.2px; padding:2px 6px; border-radius:3px;
+  text-transform:uppercase; white-space:nowrap; flex-shrink:0;
+}
+.sbadge.stable   { background:var(--green-d); color:var(--green); border:1px solid rgba(0,245,152,0.2); }
+.sbadge.warning  { background:var(--amber-d); color:var(--amber); border:1px solid rgba(255,186,0,0.2); }
+.sbadge.critical { background:var(--red-d);   color:var(--red);   border:1px solid rgba(255,46,46,0.2); animation:blink 0.65s step-start infinite; }
+@keyframes blink { 50%{opacity:0.2;} }
+
+.sc-div { height:1px; background:var(--border); margin:7px 0 6px; flex-shrink:0; }
+
+.sc-metrics {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:0 8px; flex:1; min-height:0;
+}
+.mblk { display:flex; flex-direction:column; }
+.mlbl { font-size:7.5px; color:var(--t3); text-transform:uppercase; letter-spacing:0.8px; }
+.mval {
+  font-family:var(--mono); font-size:19px; font-weight:700;
+  color:var(--t1); line-height:1.05; transition:color 0.4s;
+  margin-top:2px;
+}
+.mval .mu { font-size:10px; color:var(--t2); font-weight:400; }
+.mval.g { color:var(--green); }
+.mval.a { color:var(--amber); }
+.mval.r { color:var(--red); }
+.mdelta { font-size:8.5px; font-family:var(--mono); color:var(--t3); margin-top:2px; }
+.mdelta.up  { color:var(--red); }
+.mdelta.dn  { color:var(--red); }
+
+.sc-spark { grid-column:1/-1; margin-top:8px; position:relative; }
+.sc-spark-lbl { position:absolute; top:3px; right:4px; font-size:7px; font-family:var(--mono); color:var(--t3); letter-spacing:1px; text-transform:uppercase; }
+.spark-cvs { display:block; width:100%; height:48px; }
+
+.sc-foot {
+  display:flex; justify-content:space-between; align-items:center;
+  margin-top:7px; padding-top:6px; border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.bat-row { display:flex; align-items:center; gap:4px; flex:1; }
+.bat-lbl { font-size:7.5px; font-family:var(--mono); color:var(--t3); }
+.bat-bar { flex:1; height:3px; background:var(--border-2); border-radius:2px; overflow:hidden; }
+.bat-fill { height:100%; border-radius:2px; transition:width 0.5s; }
+.ping-lbl { font-size:7.5px; font-family:var(--mono); color:var(--t3); }
+
+/* ── RIGHT PANEL ──────────────────────────────────── */
+#rpanel {
+  display:flex; flex-direction:column;
+  background:var(--surface); min-height:0; overflow:hidden;
+}
+
+/* Charts row */
+#charts-row {
+  display:grid; grid-template-columns:1fr 1fr;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.cp {
+  padding:9px 10px 6px;
+}
+.cp:first-child { border-right:1px solid var(--border); }
+.cp-hdr {
+  display:flex; justify-content:space-between; align-items:baseline;
+  margin-bottom:4px;
+}
+.cp-title { font-size:8px; font-family:var(--mono); color:var(--t3); letter-spacing:1.8px; text-transform:uppercase; }
+.cp-sub   { font-size:8px; font-family:var(--mono); color:var(--t3); }
+.cp-val {
+  font-family:var(--mono); font-size:16px; font-weight:700;
+  margin-bottom:4px; display:flex; align-items:baseline; gap:3px;
+  transition:color 0.4s;
+}
+.cp-val .cvu { font-size:9.5px; color:var(--t2); font-weight:400; }
+.cp-val .cvd { font-size:8.5px; font-weight:400; margin-left:4px; }
+.chart-cvs { display:block; width:100%; height:82px; }
+.cp-foot { display:flex; justify-content:space-between; font-size:7.5px; font-family:var(--mono); color:var(--t3); margin-top:3px; }
+
+/* Tactical map */
+#tacmap {
+  border-bottom:1px solid var(--border);
+  padding:8px 10px; flex-shrink:0;
+}
+.tac-hdr {
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:8px; font-family:var(--mono); color:var(--t3);
+  letter-spacing:1.8px; text-transform:uppercase; margin-bottom:6px;
+}
+#tac-svg { width:100%; display:block; }
+
+/* Alert log */
+#alog { flex:1; display:flex; flex-direction:column; min-height:0; border-bottom:1px solid var(--border); }
+.alog-hdr {
+  padding:6px 10px 5px;
+  font-size:8px; font-family:var(--mono); color:var(--t3);
+  letter-spacing:1.8px; text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+  display:flex; justify-content:space-between; flex-shrink:0;
+}
+#afeed {
+  flex:1; overflow-y:auto; padding:5px 8px;
+  display:flex; flex-direction:column; gap:3px;
+  min-height:0;
+}
+#afeed::-webkit-scrollbar { width:2px; }
+#afeed::-webkit-scrollbar-thumb { background:var(--border-3); border-radius:1px; }
+.ae {
+  padding:4px 8px; border-left:2px solid var(--border);
+  border-radius:0 3px 3px 0;
+  animation:ae-in 0.2s ease; flex-shrink:0;
+}
+@keyframes ae-in { from{opacity:0;transform:translateY(-3px);} to{opacity:1;transform:none;} }
+.ae.g { border-left-color:var(--green); }
+.ae.a { border-left-color:var(--amber); }
+.ae.r { border-left-color:var(--red); }
+.ae.c { border-left-color:var(--cyan); }
+.ae-ts { font-size:7.5px; font-family:var(--mono); color:var(--t3); }
+.ae-txt { font-size:9.5px; color:var(--t1); line-height:1.35; margin-top:1px; }
+.ae-txt.g { color:var(--green); }
+.ae-txt.a { color:var(--amber); }
+.ae-txt.r { color:var(--red); }
+.ae-txt.c { color:var(--cyan); }
+
+/* BLE Inspector */
+#ble {
+  padding:7px 10px 8px; flex-shrink:0;
+}
+.ble-hdr { font-size:7.5px; font-family:var(--mono); color:var(--t3); letter-spacing:1.8px; text-transform:uppercase; margin-bottom:4px; }
+.ble-bytes {
+  font-family:var(--mono); font-size:12px; color:var(--cyan); letter-spacing:3.5px;
+  background:var(--cyan-d); border:1px solid rgba(0,217,255,0.14);
+  padding:4px 8px; border-radius:3px; margin-bottom:4px;
+}
+.ble-dec { font-size:8.5px; font-family:var(--mono); color:var(--t2); line-height:1.6; }
+.ble-dec b { color:var(--t1); font-weight:600; }
+
+/* ── FOOTER ───────────────────────────────────────── */
+#footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border-2);
+  display:flex; flex-direction:column;
+  position:relative; flex-shrink:0;
+}
+#footer::before {
+  content:''; position:absolute; top:-1px; left:0; right:0; height:1px;
+  background:linear-gradient(90deg, transparent 5%, rgba(0,217,255,0.25) 40%, transparent 95%);
+}
+#ctrl {
+  display:flex; align-items:center; gap:8px;
+  padding:7px 16px; flex:1;
+}
+.btn {
+  padding:5px 12px; border-radius:4px; border:1px solid;
+  font-family:var(--sans); font-size:10.5px; font-weight:600;
+  letter-spacing:0.5px; cursor:pointer; text-transform:uppercase;
+  transition:background 0.15s, box-shadow 0.15s; white-space:nowrap;
+  line-height:1.3;
+}
+.btn:active { transform:scale(0.97); }
+.btn-auto  { background:rgba(0,245,152,0.07); border-color:rgba(0,245,152,0.35); color:var(--green); }
+.btn-auto:hover  { background:rgba(0,245,152,0.14); }
+.btn-auto.on { background:rgba(0,245,152,0.14); box-shadow:0 0 14px rgba(0,245,152,0.22); }
+.btn-cog   { background:rgba(255,186,0,0.07);  border-color:rgba(255,186,0,0.35);  color:var(--amber); }
+.btn-cog:hover   { background:rgba(255,186,0,0.14); }
+.btn-hape  { background:rgba(255,46,46,0.07);  border-color:rgba(255,46,46,0.35);  color:var(--red); }
+.btn-hape:hover  { background:rgba(255,46,46,0.14); }
+.btn-rst   { background:rgba(0,217,255,0.06);  border-color:rgba(0,217,255,0.28);  color:var(--cyan); }
+.btn-rst:hover   { background:rgba(0,217,255,0.12); }
+.csep { width:1px; height:18px; background:var(--border); flex-shrink:0; }
+.tally { margin-left:auto; display:flex; gap:14px; font-family:var(--mono); font-size:9.5px; }
+.ti { color:var(--t2); display:flex; align-items:baseline; gap:4px; }
+.tv { font-size:14px; font-weight:700; }
+.tv.g { color:var(--green); }
+.tv.a { color:var(--amber); }
+.tv.r { color:var(--red); }
+
+/* Timeline */
+#tl { height:13px; background:#060810; border-top:1px solid var(--border); position:relative; overflow:hidden; }
+.tl-line { position:absolute; top:50%; left:0; right:0; height:1px; background:var(--border-2); transform:translateY(-50%); }
+#tl-cur { position:absolute; top:0; bottom:0; width:1px; background:var(--cyan); opacity:0.5; left:0; transition:left 1s linear; }
+.tl-ev { position:absolute; top:50%; transform:translate(-50%,-50%); width:4px; height:4px; border-radius:50%; }
+.tl-ev-lbl { position:absolute; top:1px; font-size:7px; font-family:var(--mono); transform:translateX(-50%); pointer-events:none; }
+
+/* ── CRITICAL OVERLAY ─────────────────────────────── */
+#cov {
+  position:fixed; top:0; left:0; right:0; z-index:2000;
+  background:linear-gradient(135deg,#180000,#280000 60%,#180000);
+  border-bottom:2px solid var(--red);
+  padding:10px 22px;
+  display:flex; align-items:center; justify-content:space-between;
+  box-shadow:0 6px 40px rgba(255,0,0,0.35);
+  transform:translateY(-100%);
+  transition:transform 0.42s cubic-bezier(0.16,1,0.3,1);
+}
+#cov.show { transform:translateY(0); }
+.cov-l { display:flex; align-items:center; gap:14px; }
+.cov-icon { font-size:20px; animation:cov-shake 0.55s ease infinite; }
+@keyframes cov-shake { 0%,100%{transform:rotate(0);} 25%{transform:rotate(-6deg);} 75%{transform:rotate(6deg);} }
+.cov-lbl { font-size:9px; font-family:var(--mono); color:var(--red); letter-spacing:3px; text-transform:uppercase; margin-bottom:2px; }
+.cov-title { font-size:15px; font-weight:700; color:#fff; letter-spacing:0.3px; }
+.cov-sub { font-size:10px; color:rgba(255,210,210,0.80); font-family:var(--mono); margin-top:1px; }
+.cov-dismiss {
+  background:transparent; border:1px solid rgba(255,46,46,0.35);
+  color:rgba(255,255,255,0.65); padding:5px 12px; border-radius:4px;
+  cursor:pointer; font-size:9px; letter-spacing:1px; font-family:var(--mono);
+  transition:all 0.15s;
+}
+.cov-dismiss:hover { background:rgba(255,46,46,0.18); color:#fff; }
+</style>
+</head>
+<body>
+
+<!-- CRITICAL OVERLAY -->
+<div id="cov">
+  <div class="cov-l">
+    <div class="cov-icon">⚠</div>
+    <div>
+      <div class="cov-lbl">Evacuation Protocol Active</div>
+      <div class="cov-title" id="cov-title">HAPE CRITICAL THRESHOLD BREACHED</div>
+      <div class="cov-sub"  id="cov-sub">Pre-clinical edema detected · Descend below 3,000 m immediately</div>
+    </div>
+  </div>
+  <button class="cov-dismiss" onclick="dimissOv()">ACKNOWLEDGE ×</button>
+</div>
+
+<!-- APP -->
+<div id="app">
+
+<!-- HEADER -->
+<header id="hdr">
+  <div class="hdr-brand">
+    <div class="brand-mark">PS</div>
+    <div>
+      <div class="brand-name">PranaSense</div>
+      <div class="brand-tag">Predictive Soldier Readiness Telemetry</div>
+    </div>
+  </div>
+  <div class="hdr-div"></div>
+  <div class="hdr-mission">
+    <div class="mission-lbl">Active Mission · Sector Echo-9</div>
+    <div class="mission-name">CHARLIE PATROL — EASTERN LADAKH / DEPSANG</div>
+    <div class="mission-sub">114 Infantry Brigade &nbsp;·&nbsp; Operation Himveer &nbsp;·&nbsp; LAC Forward Patrol</div>
+  </div>
+  <div class="hdr-div"></div>
+  <div class="hdr-right">
+    <div id="clk">--:--:--</div>
+    <div class="pills">
+      <div class="pill"><div class="pdot g"></div>BLE CODED PHY</div>
+      <div class="pill"><div class="pdot a"></div>RADIO SILENCE</div>
+      <div class="pill"><div class="pdot c"></div>EDGE COMPUTE</div>
+    </div>
+  </div>
+</header>
+
+<!-- ENV BAR -->
+<div id="env">
+  <div class="eseg">ALT <span class="ev r">4,850 m</span></div>
+  <div class="eseg">TEMP <span class="ev r">−18°C</span></div>
+  <div class="eseg">AMB O₂ <span class="ev a">~52%</span></div>
+  <div class="eseg">PATROL <span class="ev c" id="pt">00:00:00</span></div>
+  <div class="eseg">BLE NODES <span class="ev g">12 ACTIVE</span></div>
+  <div class="eseg">PKT SIZE <span class="ev g">&lt;10 BYTES</span></div>
+  <div class="eseg">RF SIG <span class="ev g">MINIMAL</span></div>
+  <div class="eseg">BATT EST <span class="ev g">91 DAYS</span></div>
+</div>
+
+<!-- MAIN -->
+<div id="main">
+
+  <!-- LEFT: SQUAD -->
+  <section id="squad">
+    <div class="squad-hdr">
+      <div class="squad-hdr-l">⬡ Charlie Squad · Soldier Readiness Status</div>
+      <div id="squad-sum">All 6 nominal</div>
+    </div>
+    <div id="squad-grid"></div>
+  </section>
+
+  <!-- RIGHT -->
+  <aside id="rpanel">
+
+    <!-- Charts -->
+    <div id="charts-row">
+      <div class="cp">
+        <div class="cp-hdr">
+          <span class="cp-title">NODE-A · SRT</span>
+          <span class="cp-sub">Sepoy K. Yadav</span>
+        </div>
+        <div class="cp-val g" id="srt-cv">202<span class="cvu">ms</span><span class="cvd" id="srt-d"></span></div>
+        <canvas class="chart-cvs" id="srt-cvs" width="320" height="82"></canvas>
+        <div class="cp-foot"><span>← 60 readings</span><span id="srt-st" style="color:var(--green)">NOMINAL</span></div>
+      </div>
+      <div class="cp">
+        <div class="cp-hdr">
+          <span class="cp-title">NODE-B · Z₀</span>
+          <span class="cp-sub">Hvl. P. Rawat</span>
+        </div>
+        <div class="cp-val g" id="bio-cv">42.3<span class="cvu">Ω</span><span class="cvd" id="bio-d"></span></div>
+        <canvas class="chart-cvs" id="bio-cvs" width="320" height="82"></canvas>
+        <div class="cp-foot"><span>← 60 readings</span><span id="bio-st" style="color:var(--green)">NOMINAL</span></div>
+      </div>
+    </div>
+
+    <!-- Tactical Map -->
+    <div id="tacmap">
+      <div class="tac-hdr">
+        <span>Tactical Position Grid · Patrol Formation Bravo-6</span>
+        <span style="color:var(--red)">CLASSIFIED</span>
+      </div>
+      <svg id="tac-svg" viewBox="0 0 335 118" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <!-- Alert Log -->
+    <div id="alog">
+      <div class="alog-hdr">
+        <span>System Alert Log</span>
+        <span id="acnt" style="color:var(--t3)">0 entries</span>
+      </div>
+      <div id="afeed"></div>
+    </div>
+
+    <!-- BLE Inspector -->
+    <div id="ble">
+      <div class="ble-hdr">BLE Edge Packet · Last Transmission</div>
+      <div class="ble-bytes" id="ble-b">00 00 00 00 00</div>
+      <div class="ble-dec" id="ble-d">Awaiting telemetry event...</div>
+    </div>
+
+  </aside>
+</div><!-- #main -->
+
+<!-- FOOTER -->
+<div id="footer">
+  <div id="ctrl">
+    <button class="btn btn-auto" id="btn-auto" onclick="toggleAuto()">▶ AUTO-PLAY SCENARIO</button>
+    <div class="csep"></div>
+    <button class="btn btn-cog"  onclick="trigCog()">⚡ SIM: NODE-A STRESS</button>
+    <button class="btn btn-hape" onclick="trigHape()">🫁 SIM: NODE-B ACCUMULATION</button>
+    <div class="csep"></div>
+    <button class="btn btn-rst" onclick="resetAll(false)">↺ RESET</button>
+    <div class="tally">
+      <div class="ti">STABLE  <span class="tv g" id="ts">6</span></div>
+      <div class="ti">WARNING <span class="tv a" id="tw">0</span></div>
+      <div class="ti">CRITICAL <span class="tv r" id="tc">0</span></div>
+    </div>
+  </div>
+  <div id="tl">
+    <div class="tl-line"></div>
+    <div id="tl-cur"></div>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════
+   DATA MODEL
+══════════════════════════════════════ */
+const SQUAD = [
+  {id:'CS-001', name:'Rfn. A. Singh',   role:'Lead Scout',     srtB:196, srt:196, bioB:43.2, bio:43.2, bat:97, state:'stable'},
+  {id:'CS-002', name:'Sepoy K. Yadav',  role:'Node-A Subject', srtB:202, srt:202, bioB:41.8, bio:41.8, bat:91, state:'stable'},
+  {id:'CS-003', name:'Rfn. D. Thakur',  role:'Flank Guard',    srtB:189, srt:189, bioB:44.1, bio:44.1, bat:88, state:'stable'},
+  {id:'CS-004', name:'Hvl. P. Rawat',   role:'Node-B Subject', srtB:209, srt:209, bioB:42.3, bio:42.3, bat:93, state:'stable'},
+  {id:'CS-005', name:'Rfn. A. Verma',   role:'Rear Security',  srtB:198, srt:198, bioB:40.8, bio:40.8, bat:85, state:'stable'},
+  {id:'CS-006', name:'Nk. R. Sharma',   role:'Squad Leader',   srtB:186, srt:186, bioB:43.8, bio:43.8, bat:99, state:'stable'},
+];
+
+/* Chart history */
+const SBUF = Array.from({length:60}, () => 202 + (Math.random()-.5)*7);
+const BBUF = Array.from({length:60}, () => 42.3 + (Math.random()-.5)*0.5);
+
+/* Sparkline history (10 pts per soldier) */
+const SPARKS = SQUAD.map(s => Array.from({length:10}, () => s.srt + (Math.random()-.5)*5));
+
+let cogOn=false, hapeOn=false, autoOn=false;
+let cogIv=null, hapeIv=null, autoIv=null;
+let cogStep=0, hapeStep=0, autoStep=0;
+let alertN=0, patSec=0, tlEvts=[];
+
+/* ══════════════════════════════════════
+   CLOCK
+══════════════════════════════════════ */
+setInterval(() => {
+  const n = new Date();
+  document.getElementById('clk').textContent =
+    [n.getHours(),n.getMinutes(),n.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');
+  patSec++;
+  document.getElementById('pt').textContent =
+    [Math.floor(patSec/3600),Math.floor((patSec%3600)/60),patSec%60].map(v=>String(v).padStart(2,'0')).join(':');
+  const pct = Math.min(patSec/300,1)*100;
+  const cur = document.getElementById('tl-cur');
+  if (cur) cur.style.left = pct+'%';
+}, 1000);
+
+/* ══════════════════════════════════════
+   CHARTS
+══════════════════════════════════════ */
+function drawChart(id, buf, base, wT, cT, flip) {
+  const cvs = document.getElementById(id);
+  if (!cvs) return;
+  const W=cvs.width, H=cvs.height;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  const latest = buf[buf.length-1];
+  const dev = flip ? (base-latest)/base*100 : latest-base;
+  const col = dev>=cT ? '#ff2e2e' : dev>=wT ? '#ffba00' : '#00d9ff';
+
+  /* scale */
+  const mn = flip ? Math.min(...buf)-2 : base-18;
+  const mx = flip ? base+4 : Math.max(...buf)+30;
+  const sy = v => H - (v-mn)/(mx-mn)*H;
+
+  /* subtle grid */
+  ctx.strokeStyle='rgba(19,30,48,0.9)'; ctx.lineWidth=1;
+  [H*0.25,H*0.5,H*0.75].forEach(y=>{ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();});
+
+  /* threshold lines */
+  const drawTh = (v, c, dash) => {
+    if (v<mn || v>mx) return;
+    ctx.setLineDash(dash); ctx.strokeStyle=c; ctx.lineWidth=1;
+    ctx.beginPath(); ctx.moveTo(0,sy(v)); ctx.lineTo(W,sy(v)); ctx.stroke();
+    ctx.setLineDash([]);
+  };
+  drawTh(flip?base*(1-wT/100):base+wT, 'rgba(255,186,0,0.28)', [3,4]);
+  drawTh(flip?base*(1-cT/100):base+cT, 'rgba(255,46,46,0.28)',  [3,4]);
+
+  /* area fill */
+  ctx.beginPath(); ctx.moveTo(0,H);
+  buf.forEach((v,i)=>{ const x=i/(buf.length-1)*W; i?ctx.lineTo(x,Math.max(0,Math.min(H,sy(v)))):ctx.lineTo(x,Math.max(0,Math.min(H,sy(v)))); });
+  ctx.lineTo(W,H); ctx.closePath();
+  ctx.fillStyle = col==='#ff2e2e'?'rgba(255,46,46,0.07)':col==='#ffba00'?'rgba(255,186,0,0.07)':'rgba(0,217,255,0.06)';
+  ctx.fill();
+
+  /* line */
+  ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=1.7;
+  ctx.shadowColor=col; ctx.shadowBlur=5;
+  buf.forEach((v,i)=>{ const x=i/(buf.length-1)*W,y=Math.max(1,Math.min(H-1,sy(v))); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.stroke(); ctx.shadowBlur=0;
+
+  /* endpoint dot */
+  const lx=W-2, ly=Math.max(3,Math.min(H-3,sy(latest)));
+  ctx.beginPath(); ctx.arc(lx,ly,3,0,Math.PI*2);
+  ctx.fillStyle=col; ctx.shadowColor=col; ctx.shadowBlur=9;
+  ctx.fill(); ctx.shadowBlur=0;
+
+  /* update UI labels */
+  const isS = id==='srt-cvs';
+  const cvEl  = document.getElementById(isS?'srt-cv':'bio-cv');
+  const stEl  = document.getElementById(isS?'srt-st':'bio-st');
+  const dEl   = document.getElementById(isS?'srt-d':'bio-d');
+  const unit  = isS?'ms':'Ω';
+  const dStr  = dev>0.5 ? (flip?`↓${dev.toFixed(1)}%`:`+${dev.toFixed(0)} ms`) : '';
+  if (cvEl)  { cvEl.style.color=col; cvEl.innerHTML=`${latest.toFixed(isS?0:1)}<span class="cvu">${unit}</span><span class="cvd" style="color:${col}">${dStr?` ${dStr}`:''}</span>`; }
+  if (stEl)  { stEl.textContent=dev>=cT?(flip?'HAPE CRITICAL':'COG CRITICAL'):dev>=wT?'WARNING':'NOMINAL'; stEl.style.color=col; }
+}
+
+/* ══════════════════════════════════════
+   SPARKLINES
+══════════════════════════════════════ */
+function drawSpark(cvs, data, state) {
+  if (!cvs) return;
+  const W=cvs.width||180, H=cvs.height||18;
+  const ctx=cvs.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+  if (data.length<2) return;
+  const mn=Math.min(...data)-1, mx=Math.max(...data)+1;
+  const sy=v=>H-(v-mn)/(mx-mn)*H;
+  const col = state==='critical'?'#ff2e2e':state==='warning'?'#ffba00':'rgba(0,217,255,0.55)';
+  ctx.beginPath(); ctx.strokeStyle=col; ctx.lineWidth=1.3; ctx.globalAlpha=0.75;
+  data.forEach((v,i)=>{ const x=i/(data.length-1)*W,y=Math.max(1,Math.min(H-1,sy(v))); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.stroke(); ctx.globalAlpha=1;
+}
+
+/* ══════════════════════════════════════
+   TACTICAL MAP
+══════════════════════════════════════ */
+/* Positions in viewBox 335×118, realistic staggered column */
+const TPOS = [
+  {si:1, cx:168, cy:14},   /* CS-002 front center */
+  {si:0, cx:78,  cy:32},   /* CS-001 left */
+  {si:2, cx:258, cy:32},   /* CS-003 right */
+  {si:5, cx:168, cy:60},   /* CS-006 squad leader center */
+  {si:3, cx:78,  cy:88},   /* CS-004 left rear */
+  {si:4, cx:258, cy:88},   /* CS-005 right rear */
+];
+
+function renderMap() {
+  const svg = document.getElementById('tac-svg');
+  if (!svg) return;
+  const cm = {stable:'#00f598', warning:'#ffba00', critical:'#ff2e2e'};
+  let s='';
+
+  /* background */
+  s+=`<rect width="335" height="118" fill="#06090e"/>`;
+  /* grid */
+  for(let x=0;x<=335;x+=33.5) s+=`<line x1="${x}" y1="0" x2="${x}" y2="118" stroke="#0c1522" stroke-width="1"/>`;
+  for(let y=0;y<=118;y+=11.8) s+=`<line x1="0" y1="${y}" x2="335" y2="${y}" stroke="#0c1522" stroke-width="1"/>`;
+  /* terrain rings */
+  s+=`<circle cx="168" cy="60" r="42" fill="none" stroke="#0e1e30" stroke-width="1"/>`;
+  s+=`<circle cx="168" cy="60" r="72" fill="none" stroke="#0e1e30" stroke-width="1"/>`;
+  /* patrol path */
+  const pts=TPOS.map(p=>p.cx+','+p.cy).join(' ');
+  s+=`<polyline points="${pts}" fill="none" stroke="#162840" stroke-width="1" stroke-dasharray="4,3"/>`;
+  /* direction */
+  s+=`<line x1="314" y1="22" x2="314" y2="10" stroke="#1f3558" stroke-width="1.5"/>`;
+  s+=`<polygon points="314,7 311,14 317,14" fill="#1f3558"/>`;
+  s+=`<text x="314" y="28" text-anchor="middle" font-size="7" fill="#1f3558" font-family="Consolas">N</text>`;
+  /* ref text */
+  s+=`<text x="5" y="9" font-size="6" fill="#15293d" font-family="Consolas">GR 4382-8901</text>`;
+  s+=`<text x="5" y="114" font-size="6" fill="#15293d" font-family="Consolas">SCALE 1:5000 · MGRS FORMAT</text>`;
+
+  /* soldiers */
+  TPOS.forEach(p => {
+    const sol=SQUAD[p.si];
+    const col=cm[sol.state];
+    const r=sol.state==='critical'?7:sol.state==='warning'?6:5;
+    /* glow rings */
+    s+=`<circle cx="${p.cx}" cy="${p.cy}" r="${r+8}" fill="${col}" opacity="0.06"/>`;
+    s+=`<circle cx="${p.cx}" cy="${p.cy}" r="${r+4}" fill="${col}" opacity="0.10"/>`;
+    /* dot */
+    s+=`<circle cx="${p.cx}" cy="${p.cy}" r="${r}" fill="${col}" opacity="0.92"/>`;
+    /* label */
+    const lx=p.cx>168?p.cx+10:p.cx-10;
+    const an=p.cx>168?'start':'end';
+    s+=`<text x="${lx}" y="${p.cy+3}" text-anchor="${an}" font-size="7.5" fill="${col}" font-family="Consolas" opacity="0.85">${sol.id}</text>`;
+  });
+
+  svg.innerHTML=s;
+}
+
+/* ══════════════════════════════════════
+   SQUAD CARDS RENDER
+══════════════════════════════════════ */
+function renderSquad() {
+  const grid = document.getElementById('squad-grid');
+  if (!grid) return;
+
+  grid.innerHTML = SQUAD.map((s,i) => {
+    const sd  = s.srt - s.srtB;
+    const bd  = (s.bioB - s.bio)/s.bioB*100;
+    const sc  = sd>=100?'r':sd>=50?'a':'g';
+    const bc  = bd>=20?'r':bd>=12?'a':'g';
+    const bc2 = s.bat>60?'var(--green)':s.bat>30?'var(--amber)':'var(--red)';
+    const btxt = s.state==='stable'?'■ STABLE':s.state==='warning'?'▲ WARNING':'● CRITICAL';
+    const sd_str = sd>0.5 ? `↑ +${sd.toFixed(0)} ms` : '— baseline';
+    const bd_str = bd>0.3 ? `↓ −${bd.toFixed(1)}%`  : '— stable';
+    return `<div class="sc ${s.state}" id="card-${i}">
+  <div class="sc-top">
+    <div>
+      <div class="sc-id">${s.id} · ${s.role.toUpperCase()}</div>
+      <div class="sc-name">${s.name}</div>
+    </div>
+    <div class="sbadge ${s.state}">${btxt}</div>
+  </div>
+  <div class="sc-div"></div>
+  <div class="sc-metrics">
+    <div class="mblk">
+      <div class="mlbl">SRT · Node A</div>
+      <div class="mval ${sc}">${s.srt.toFixed(0)}<span class="mu"> ms</span></div>
+      <div class="mdelta ${sd>50?'up':''}">${sd_str}</div>
+    </div>
+    <div class="mblk">
+      <div class="mlbl">Z₀ Thoracic · Node B</div>
+      <div class="mval ${bc}">${s.bio.toFixed(1)}<span class="mu"> Ω</span></div>
+      <div class="mdelta ${bd>12?'dn':''}">${bd_str}</div>
+    </div>
+    <div class="sc-spark">
+      <canvas class="spark-cvs" id="sp-${i}" width="280" height="48"></canvas>
+      <div class="sc-spark-lbl">SRT TREND ↗</div>
+    </div>
+  </div>
+  <div class="sc-foot">
+    <div class="bat-row">
+      <div class="bat-lbl">BAT</div>
+      <div class="bat-bar"><div class="bat-fill" style="width:${s.bat}%;background:${bc2}"></div></div>
+      <div class="bat-lbl">${s.bat}%</div>
+    </div>
+    <div class="ping-lbl">PING ${(Math.random()*28+4).toFixed(0)}s</div>
+  </div>
+</div>`;
+  }).join('');
+
+  SQUAD.forEach((_,i) => drawSpark(document.getElementById(`sp-${i}`), SPARKS[i], SQUAD[i].state));
+
+  const st=SQUAD.filter(s=>s.state==='stable').length;
+  const wn=SQUAD.filter(s=>s.state==='warning').length;
+  const cr=SQUAD.filter(s=>s.state==='critical').length;
+  document.getElementById('ts').textContent=st;
+  document.getElementById('tw').textContent=wn;
+  document.getElementById('tc').textContent=cr;
+  const sq=document.getElementById('squad-sum');
+  if      (cr>0) { sq.textContent=`${cr} CRITICAL — IMMEDIATE ACTION`; sq.style.color='var(--red)'; }
+  else if (wn>0) { sq.textContent=`${wn} WARNING — MONITOR`; sq.style.color='var(--amber)'; }
+  else           { sq.textContent='All 6 nominal'; sq.style.color='var(--green)'; }
+}
+
+/* ══════════════════════════════════════
+   ALERT LOG
+══════════════════════════════════════ */
+function log(cls, text) {
+  alertN++;
+  const feed=document.getElementById('afeed'); if (!feed) return;
+  const n=new Date();
+  const ts=[n.getHours(),n.getMinutes(),n.getSeconds()].map(v=>String(v).padStart(2,'0')).join(':');
+  const el=document.createElement('div');
+  el.className=`ae ${cls}`;
+  el.innerHTML=`<div class="ae-ts">${ts} · #${String(alertN).padStart(3,'0')}</div><div class="ae-txt ${cls}">${text}</div>`;
+  feed.insertBefore(el,feed.firstChild);
+  while(feed.children.length>30) feed.removeChild(feed.lastChild);
+  document.getElementById('acnt').textContent=`${alertN} entr${alertN===1?'y':'ies'}`;
+}
+
+/* ══════════════════════════════════════
+   BLE INSPECTOR
+══════════════════════════════════════ */
+function setBLE(type, name, val) {
+  const v=Math.round(val*10);
+  const h=v.toString(16).toUpperCase().padStart(4,'0');
+  const isH=type==='hape';
+  const bytes=`${isH?'02':'01'} ${isH?'1A':'1B'} ${isH?'01':'02'} ${h.match(/../g).join(' ')} FF`;
+  document.getElementById('ble-b').textContent=bytes.substring(0,20);
+  document.getElementById('ble-d').innerHTML=
+    `<b>[0x${isH?'02':'01'}]</b> Node-${isH?'B':'A'} Flag &nbsp;`+
+    `<b>[0x${isH?'1A':'1B'}]</b> Soldier UID &nbsp;`+
+    `<b>[0x${isH?'01':'02'}]</b> Type: ${isH?'HAPE':'SRT'}<br/>`+
+    `<b>[0x${h.match(/../g).join(' 0x')}]</b> ${name} = ${val.toFixed(isH?1:0)}${isH?'Ω':'ms'} &nbsp; Total: <b>5 bytes</b>`;
+}
+
+/* ══════════════════════════════════════
+   CRITICAL OVERLAY
+══════════════════════════════════════ */
+function showOv(title, sub) {
+  document.getElementById('cov-title').textContent=title;
+  document.getElementById('cov-sub').textContent=sub;
+  document.getElementById('cov').classList.add('show');
+  document.body.classList.remove('crit-flash');
+  void document.body.offsetWidth;
+  document.body.classList.add('crit-flash');
+  setTimeout(()=>document.body.classList.remove('crit-flash'), 1400);
+}
+function dimissOv() { document.getElementById('cov').classList.remove('show'); }
+
+/* ══════════════════════════════════════
+   AUDIO
+══════════════════════════════════════ */
+function beep(freqs, type='sine') {
+  try {
+    const ac=new(window.AudioContext||window.webkitAudioContext)();
+    freqs.forEach((f,i)=>{
+      const o=ac.createOscillator(), g=ac.createGain();
+      o.connect(g); g.connect(ac.destination);
+      o.frequency.value=f; o.type=type;
+      const t=ac.currentTime+i*0.22;
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(0.09,t+0.03);
+      g.gain.exponentialRampToValueAtTime(0.001,t+0.19);
+      o.start(t); o.stop(t+0.2);
+    });
+  } catch(e){}
+}
+
+/* ══════════════════════════════════════
+   TIMELINE
+══════════════════════════════════════ */
+function addTL(pct, col, label) {
+  tlEvts.push({pct,col,label});
+  const tl=document.getElementById('tl');
+  const dot=document.createElement('div');
+  dot.className='tl-ev';
+  dot.style.cssText=`left:${pct}%;background:${col};box-shadow:0 0 5px ${col}`;
+  tl.appendChild(dot);
+  const lbl=document.createElement('div');
+  lbl.className='tl-ev-lbl';
+  lbl.style.cssText=`left:${pct}%;color:${col};font-family:var(--mono)`;
+  lbl.textContent=label;
+  tl.appendChild(lbl);
+}
+
+/* ══════════════════════════════════════
+   TRIGGER: COGNITIVE DECLINE
+══════════════════════════════════════ */
+function trigCog() {
+  if(cogOn) return; cogOn=true;
+  log('a','⚡ Node-A alert — Sepoy K. Yadav. Haptic reflex protocol active. Monitoring psychomotor latency trend.');
+  beep([660,880]);
+  addTL(Math.min(patSec/300,1)*100,'var(--amber)','COG');
+  cogStep=0;
+  cogIv=setInterval(()=>{
+    cogStep++;
+    const prog=Math.min(cogStep/22,1);
+    const drift=prog*128+(Math.random()-.5)*9;
+    SQUAD[1].srt=SQUAD[1].srtB+drift;
+    SBUF.shift(); SBUF.push(SQUAD[1].srt);
+    SPARKS[1].shift(); SPARKS[1].push(SQUAD[1].srt);
+    if(drift>=50 && SQUAD[1].state==='stable'){
+      SQUAD[1].state='warning';
+      beep([880,660]);
+      log('a',`⚡ COGNITIVE FLAG — Sepoy K. Yadav: SRT ${SQUAD[1].srt.toFixed(0)} ms (+${drift.toFixed(0)} ms above personal 24-hr baseline). Haptic reflex latency exceeds warning threshold. Possible cerebral hypoxia. Advise rest halt.`);
+      setBLE('srt','Sepoy K. Yadav',SQUAD[1].srt);
+    }
+    if(drift>=100 && SQUAD[1].state==='warning'){
+      SQUAD[1].state='critical';
+      beep([1100,880,660],'square');
+      log('r',`🚨 COGNITIVE CRITICAL — Sepoy K. Yadav: SRT ${SQUAD[1].srt.toFixed(0)} ms (+${drift.toFixed(0)} ms). Psychomotor impairment consistent with moderate cerebral hypoxia. Remove from point position. Administer supplemental O₂. Monitor for AMS progression.`);
+      setBLE('srt','Sepoy K. Yadav',SQUAD[1].srt);
+    }
+    renderSquad(); renderMap();
+    if(prog>=1) clearInterval(cogIv);
+  },180);
+}
+
+/* ══════════════════════════════════════
+   TRIGGER: HAPE
+══════════════════════════════════════ */
+function trigHape() {
+  if(hapeOn) return; hapeOn=true;
+  log('a','🫁 Node-B accumulation protocol initiated — Hvl. P. Rawat. Monitoring transthoracic bioimpedance trend via 50 kHz tetrapolar sweep.');
+  beep([550,440]);
+  addTL(Math.min(patSec/300,1)*100,'var(--red)','HAPE');
+  hapeStep=0;
+  hapeIv=setInterval(()=>{
+    hapeStep++;
+    const prog=Math.min(hapeStep/28,1);
+    const drop=prog*27+(Math.random()-.5)*1.1;
+    SQUAD[3].bio=SQUAD[3].bioB*(1-drop/100);
+    BBUF.shift(); BBUF.push(SQUAD[3].bio);
+    SPARKS[3].shift(); SPARKS[3].push(SQUAD[3].srt+(Math.random()-.5)*4);
+    const bp=(SQUAD[3].bioB-SQUAD[3].bio)/SQUAD[3].bioB*100;
+    if(bp>=12 && SQUAD[3].state==='stable'){
+      SQUAD[3].state='warning';
+      beep([440,550]);
+      log('a',`🫁 HAPE WARNING — Hvl. P. Rawat: Z₀ = ${SQUAD[3].bio.toFixed(1)} Ω (Δ −${bp.toFixed(1)}%). Pulmonary fluid accumulation trend detected over 14-hr window. Bioimpedance drop exceeds 12% clinical threshold. Evaluate descent protocol.`);
+      setBLE('hape','Hvl. P. Rawat',SQUAD[3].bio);
+    }
+    if(bp>=20 && SQUAD[3].state==='warning'){
+      SQUAD[3].state='critical';
+      beep([880,660,880],'square');
+      log('r',`🚨 HAPE CRITICAL — Hvl. P. Rawat: Z₀ = ${SQUAD[3].bio.toFixed(1)} Ω (Δ −${bp.toFixed(1)}%). Pre-clinical edema detected 12–24 hrs before clinical dyspnea onset. Fluid confirmed in alveolar space. EVACUATE IMMEDIATELY — Gamow bag or descent below 3,000 m. Do not wait for symptoms.`);
+      showOv(
+        `HAPE CRITICAL — HVL. P. RAWAT · CS-004`,
+        `Z₀ = ${SQUAD[3].bio.toFixed(1)} Ω  (Δ −${bp.toFixed(1)}%)  ·  Pre-clinical edema detected  ·  Evacuate immediately — descend below 3,000 m`
+      );
+      setBLE('hape','Hvl. P. Rawat',SQUAD[3].bio);
+    }
+    renderSquad(); renderMap();
+    if(prog>=1) clearInterval(hapeIv);
+  },200);
+}
+
+/* ══════════════════════════════════════
+   AUTO-PLAY
+══════════════════════════════════════ */
+function toggleAuto() {
+  const btn=document.getElementById('btn-auto');
+  if(autoOn){
+    autoOn=false; clearInterval(autoIv);
+    btn.textContent='▶ AUTO-PLAY SCENARIO'; btn.classList.remove('on'); return;
+  }
+  autoOn=true; btn.textContent='⏸ STOP AUTO-PLAY'; btn.classList.add('on');
+  resetAll(true);
+  log('g','▶ Auto-play scenario initiated — Charlie Patrol at 4,850 m, −18°C. Nominal → Warning → Critical sequence will run over ~50 seconds.');
+  log('c','● Use manual simulation buttons for on-demand trigger, or let the sequence run automatically.');
+  autoStep=0;
+  autoIv=setInterval(()=>{
+    autoStep++;
+    /* jitter stable soldiers for realism */
+    [0,2,4,5].forEach(idx=>{
+      SQUAD[idx].srt+=(Math.random()-.5)*3;
+      SQUAD[idx].srt=Math.max(SQUAD[idx].srtB-8,Math.min(SQUAD[idx].srtB+16,SQUAD[idx].srt));
+      SQUAD[idx].bio+=(Math.random()-.5)*0.18;
+      SQUAD[idx].bio=Math.max(SQUAD[idx].bioB-0.9,Math.min(SQUAD[idx].bioB+0.9,SQUAD[idx].bio));
+      SPARKS[idx].shift(); SPARKS[idx].push(SQUAD[idx].srt);
+    });
+    renderSquad();
+    if(autoStep===20) trigCog();
+    if(autoStep===46) trigHape();
+    if(autoStep>=105){
+      clearInterval(autoIv); autoOn=false;
+      btn.textContent='▶ AUTO-PLAY SCENARIO'; btn.classList.remove('on');
+      log('c','■ Scenario complete. Both alert states active. System ready for Q&A and demonstration replay.');
+    }
+  },500);
+}
+
+/* ══════════════════════════════════════
+   RESET
+══════════════════════════════════════ */
+function resetAll(silent=false) {
+  clearInterval(cogIv); clearInterval(hapeIv); clearInterval(autoIv);
+  cogOn=false; hapeOn=false; autoOn=false;
+  cogStep=0; hapeStep=0; autoStep=0;
+  const btn=document.getElementById('btn-auto');
+  btn.textContent='▶ AUTO-PLAY SCENARIO'; btn.classList.remove('on');
+  dimissOv(); document.body.classList.remove('crit-flash');
+
+  SQUAD.forEach((s,i)=>{ s.srt=s.srtB; s.bio=s.bioB; s.state='stable'; });
+  for(let i=0;i<60;i++){ SBUF[i]=202+(Math.random()-.5)*7; BBUF[i]=42.3+(Math.random()-.5)*0.5; }
+  SQUAD.forEach((_,i)=>{ SPARKS[i]=Array.from({length:10},()=>SQUAD[i].srt+(Math.random()-.5)*5); });
+
+  document.getElementById('ble-b').textContent='00 00 00 00 00';
+  document.getElementById('ble-d').textContent='Awaiting telemetry event...';
+
+  /* clear timeline events */
+  tlEvts=[];
+  document.querySelectorAll('.tl-ev,.tl-ev-lbl').forEach(e=>e.remove());
+
+  renderSquad(); drawChart('srt-cvs',SBUF,202,50,100,false); drawChart('bio-cvs',BBUF,42.3,12,20,true); renderMap();
+  if(!silent) log('g','↺ Dashboard reset — all 6 soldiers nominal. Ready for next demonstration sequence.');
+}
+
+/* ══════════════════════════════════════
+   BACKGROUND TICKS
+══════════════════════════════════════ */
+/* Chart jitter when no event active */
+setInterval(()=>{
+  if(!cogOn){ SBUF.shift(); SBUF.push(202+(Math.random()-.5)*8); }
+  if(!hapeOn){ BBUF.shift(); BBUF.push(42.3+(Math.random()-.5)*0.5); }
+  drawChart('srt-cvs',SBUF,202,50,100,false);
+  drawChart('bio-cvs',BBUF,42.3,12,20,true);
+},900);
+
+/* Map refresh */
+setInterval(renderMap, 3000);
+
+/* ══════════════════════════════════════
+   INIT
+══════════════════════════════════════ */
+window.addEventListener('DOMContentLoaded', () => {
+  renderSquad();
+  drawChart('srt-cvs',SBUF,202,50,100,false);
+  drawChart('bio-cvs',BBUF,42.3,12,20,true);
+  renderMap();
+  log('g','■ PranaSense Command Interface — System online');
+  log('g','● 12 sensor nodes active via BLE Coded PHY mesh — RF footprint minimal');
+  log('g','● All 6 personnel reporting nominal physiological telemetry');
+  log('c','▶ Press AUTO-PLAY to begin demonstration sequence');
+});
+</script>
+</body>
+</html>

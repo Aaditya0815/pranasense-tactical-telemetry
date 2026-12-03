@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PranaSense — High-Altitude Soldier Telemetry Suite</title>
+  <style>
+    :root {
+      --bg: #05080e;
+      --surface: #0b111d;
+      --border: #18263d;
+      --accent: #00d9ff;
+      --green: #00f598;
+      --text: #e2edf8;
+      --muted: #7c95b4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 0%, #0d1a2e 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+    .wrap { max-width: 960px; width: 100%; }
+    .eyebrow {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+    h1 { font-size: clamp(28px, 4vw, 42px); font-weight: 700; letter-spacing: -0.02em; margin-bottom: 14px; }
+    .lead { color: var(--muted); font-size: 16px; line-height: 1.6; max-width: 720px; margin-bottom: 36px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+    a.card {
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+    a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .tag {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11px;
+      color: var(--green);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    .card h2 { font-size: 18px; font-weight: 600; }
+    .card p { font-size: 14px; line-height: 1.55; color: var(--muted); flex: 1; }
+    .cta { font-size: 13px; font-weight: 600; color: var(--accent); }
+    .foot {
+      margin-top: 32px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .foot a { color: var(--text); text-decoration: none; }
+    .foot a:hover { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="eyebrow">PranaSense · Interactive Simulation Suite</div>
+    <h1>High-Altitude Physiological & Cognitive Readiness Telemetry</h1>
+    <p class="lead">
+      A two-node passive wearable sensor architecture designed for high-altitude deployments (&gt;3,500 m) to detect
+      High-Altitude Pulmonary Edema (HAPE) 12–24 hours pre-symptom via thoracic bioimpedance and subclinical cerebral
+      hypoxia via weapon-foregrip Simple Reaction Time (SRT) telemetry.
+    </p>
+
+    <section class="grid">
+      <a class="card" href="sim/dashboard.html">
+        <span class="tag">Command Interface</span>
+        <h2>Tactical Readiness Dashboard</h2>
+        <p>Live squad-level telemetry console simulating bioimpedance drift, SRT baseline deviation, alert escalation, and triage states.</p>
+        <span class="cta">Launch Dashboard &rarr;</span>
+      </a>
+
+      <a class="card" href="sim/cognitive_grip_3d.html">
+        <span class="tag">Node A · 3D CAD Concept</span>
+        <h2>Cognitive Readiness Foregrip</h2>
+        <p>Interactive 3D visualization of the Picatinny-mount haptic stimulus + force-sensor foregrip measuring passive SRT.</p>
+        <span class="cta">Inspect 3D Model &rarr;</span>
+      </a>
+
+      <a class="card" href="sim/hape_patch_3d.html">
+        <span class="tag">Node B · 3D CAD Concept</span>
+        <h2>Thoracic HAPE Bioimpedance Patch</h2>
+        <p>Interactive 3D view of the conformal chest-patch sensor node monitoring fluid accumulation via multi-frequency bioimpedance.</p>
+        <span class="cta">Inspect 3D Model &rarr;</span>
+      </a>
+    </section>
+
+    <footer class="foot">
+      <span>Phase 1: System Architecture &amp; WebGL Simulators · Phase 2: Embedded Firmware &amp; PCB Bring-Up (In Progress)</span>
+      <a href="https://github.com/Aaditya0815/pranasense-tactical-telemetry">View Source &amp; Architecture Docs &rarr;</a>
+    </footer>
+  </main>
+</body>
+</html>

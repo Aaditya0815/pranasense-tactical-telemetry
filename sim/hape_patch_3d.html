@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PranaSense Node B | 3D Thoracic Bioimpedance Patch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;600;800;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070b12;
+      --panel-bg: rgba(10, 16, 28, 0.90);
+      --panel-border: rgba(0, 229, 255, 0.28);
+      --cyan: #00e5ff;
+      --cyan-glow: rgba(0, 229, 255, 0.45);
+      --emerald: #00ff88;
+      --amber: #ffaa00;
+      --crimson: #ff2a55;
+      --text-main: #f1f5f9;
+      --text-dim: #8fa1b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      font-family: 'Inter', sans-serif;
+      color: var(--text-main);
+    }
+
+    #webgl-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .cyber-grid-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-image: 
+        radial-gradient(circle at 50% 45%, rgba(0, 229, 255, 0.08) 0%, transparent 65%),
+        linear-gradient(rgba(0, 229, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 36px 36px, 36px 36px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    header {
+      position: absolute;
+      top: 14px;
+      left: 20px;
+      right: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      padding: 10px 18px;
+      border-radius: 8px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.6), 0 0 16px rgba(0, 229, 255, 0.15);
+      pointer-events: auto;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      background: linear-gradient(135deg, #00e5ff 0%, #0066ff 100%);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: 19px;
+      color: #05080e;
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
+
+    .brand-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #fff;
+    }
+
+    .brand-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--cyan);
+      letter-spacing: 1px;
+    }
+
+    .header-pills {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      backdrop-filter: blur(14px);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulseAnim 1.6s infinite ease-in-out;
+    }
+
+    @keyframes pulseAnim {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.45; }
+    }
+
+    /* Left Controls */
+    .left-controls {
+      position: absolute;
+      top: 84px;
+      left: 20px;
+      width: 250px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 16px;
+      backdrop-filter: blur(14px);
+      z-index: 10;
+      box-shadow: 0 10px 32px rgba(0,0,0,0.65);
+    }
+
+    .panel-header {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      color: var(--cyan);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(0, 229, 255, 0.18);
+      padding-bottom: 8px;
+    }
+
+    .ctrl-group {
+      margin-bottom: 14px;
+    }
+
+    .ctrl-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main);
+      padding: 7px 10px;
+      border-radius: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      background: rgba(0, 229, 255, 0.18);
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(0, 229, 255, 0.25);
+    }
+
+    .btn.active {
+      background: rgba(0, 229, 255, 0.28);
+      border-color: var(--cyan);
+      color: var(--cyan);
+      font-weight: 700;
+      box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+    }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      height: 5px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .slider-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+      min-width: 36px;
+      text-align: right;
+      font-weight: 700;
+    }
+
+    /* Right Inspector */
+    .right-inspector {
+      position: absolute;
+      top: 84px;
+      right: 20px;
+      width: 320px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 18px;
+      backdrop-filter: blur(14px);
+      z-index: 10;
+      box-shadow: 0 10px 32px rgba(0,0,0,0.65);
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+    }
+
+    .spec-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 6.5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 11px;
+    }
+
+    .spec-item span:first-child {
+      color: var(--text-dim);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .spec-item span:last-child {
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 500;
+    }
+
+    .highlight-cyan { color: var(--cyan) !important; font-weight: 700; }
+    .highlight-amber { color: var(--amber) !important; font-weight: 700; }
+    .highlight-emerald { color: var(--emerald) !important; font-weight: 700; }
+
+    .component-card {
+      background: rgba(0, 229, 255, 0.06);
+      border: 1px solid rgba(0, 229, 255, 0.28);
+      border-radius: 6px;
+      padding: 12px;
+      margin-top: 14px;
+    }
+
+    .comp-name {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cyan);
+      margin-bottom: 3px;
+    }
+
+    .comp-role {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9.5px;
+      color: var(--amber);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .comp-desc {
+      font-size: 11px;
+      line-height: 1.5;
+      color: #cbd5e1;
+    }
+
+    .impedance-graph-box {
+      margin-top: 14px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(0, 229, 255, 0.18);
+      border-radius: 6px;
+      padding: 10px;
+    }
+
+    .graph-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    canvas#impedance-chart {
+      width: 100%;
+      height: 55px;
+      display: block;
+    }
+
+    .bottom-hud {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 7px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      backdrop-filter: blur(14px);
+      z-index: 10;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+    }
+
+    .hud-tip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-dim);
+    }
+
+    .key-badge {
+      background: rgba(255, 255, 255, 0.12);
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: var(--cyan);
+      border: 1px solid rgba(0, 229, 255, 0.35);
+      font-weight: 700;
+      font-size: 9.5px;
+    }
+
+    .hotspot-label {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      color: #fff;
+      background: rgba(8, 14, 26, 0.95);
+      border: 1px solid var(--cyan);
+      padding: 3px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      box-shadow: 0 0 12px rgba(0, 229, 255, 0.5);
+      transition: opacity 0.2s ease;
+      opacity: 0;
+      z-index: 5;
+    }
+
+    .hotspot-label::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 4px 4px 0 4px;
+      border-style: solid;
+      border-color: var(--cyan) transparent transparent transparent;
+    }
+
+    .hotspot-label.visible {
+      opacity: 1;
+    }
+
+    /* Floating Layer Callout Brackets */
+    .layer-callout {
+      position: absolute;
+      transform: translate(25px, -50%);
+      pointer-events: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--cyan);
+      background: rgba(6, 12, 22, 0.88);
+      border-left: 2px solid var(--cyan);
+      padding: 4px 10px;
+      border-radius: 0 4px 4px 0;
+      white-space: nowrap;
+      transition: opacity 0.25s ease;
+      opacity: 0;
+      z-index: 5;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+    }
+
+    .layer-callout.visible {
+      opacity: 1;
+    }
+
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+    ::-webkit-scrollbar-thumb { background: rgba(0, 229, 255, 0.35); border-radius: 2px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+  <div class="cyber-grid-overlay"></div>
+  <div id="canvas-container" style="width: 100%; height: 100%;"></div>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">P</div>
+      <div>
+        <div class="brand-title">PRANASENSE NODE B</div>
+        <div class="brand-sub">HIGH-FIDELITY HAPE THORACIC PATCH // SIH 2026</div>
+      </div>
+    </div>
+
+    <div class="header-pills">
+      <div class="status-badge">
+        <div class="pulse-dot"></div>
+        <span>TETRAPOLAR AFE: <strong style="color: var(--emerald);">ACTIVE (50kHz)</strong></span>
+      </div>
+      <div class="status-badge">
+        <span style="color: var(--cyan);">SAFETY: <strong>IEC 60601-1 BF (&lt;100µA)</strong></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Left Controls -->
+  <div class="left-controls">
+    <div class="panel-header">
+      <span>VIEW MODES</span>
+      <span style="font-size: 9.5px; color: var(--emerald);">PHYSICS ACTIVE</span>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Exploded Architecture</span>
+      <div class="slider-row">
+        <input type="range" id="explode-slider" min="0" max="100" value="0">
+        <span class="slider-val" id="explode-val">0%</span>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Visual Controls</span>
+      <div class="btn-grid">
+        <button class="btn" id="btn-xray">X-Ray Hull</button>
+        <button class="btn active" id="btn-labels">Hotspots</button>
+        <button class="btn active" id="btn-efield">E-Field Wave</button>
+        <button class="btn" id="btn-autorotate">Auto-Orbit</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group">
+      <span class="ctrl-label">Clinical Scenario Simulation</span>
+      <div class="btn-grid">
+        <button class="btn active" id="btn-norm">Nominal (Dry)</button>
+        <button class="btn" id="btn-hape">HAPE Fluid</button>
+      </div>
+    </div>
+
+    <div class="ctrl-group" style="margin-bottom: 0;">
+      <span class="ctrl-label">Camera Perspectives</span>
+      <div class="btn-grid">
+        <button class="btn" onclick="setCameraView('iso')">Isometric</button>
+        <button class="btn" onclick="setCameraView('top')">Top View</button>
+        <button class="btn" onclick="setCameraView('under')">Skin Contact</button>
+        <button class="btn" onclick="setCameraView('side')">Profile</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Inspector -->
+  <div class="right-inspector">
+    <div class="panel-header">
+      <span>HARDWARE INSPECTOR</span>
+      <span id="active-badge" class="highlight-emerald">NOMINAL BASELINE</span>
+    </div>
+
+    <div class="spec-item">
+      <span>Device Code</span>
+      <span>PRANASENSE-NODE-B (Thorax)</span>
+    </div>
+    <div class="spec-item">
+      <span>Form Factor</span>
+      <span>Contoured Polyimide Patch</span>
+    </div>
+    <div class="spec-item">
+      <span>Dimensions / Mass</span>
+      <span>114 × 54 × 3.6 mm / 26.2g</span>
+    </div>
+    <div class="spec-item">
+      <span>Electrode Array</span>
+      <span class="highlight-cyan">4× Ag/AgCl Hydrogel (Tetrapolar)</span>
+    </div>
+    <div class="spec-item">
+      <span>Drive Injection</span>
+      <span class="highlight-amber">50 kHz Constant Sine (&lt;80 µA RMS)</span>
+    </div>
+    <div class="spec-item">
+      <span>Bio-Impedance IC</span>
+      <span class="highlight-cyan">Analog Devices AD5933 (12-bit)</span>
+    </div>
+    <div class="spec-item">
+      <span>Wireless & Core MCU</span>
+      <span class="highlight-cyan">Nordic nRF52840 (BLE 5.3 Mesh)</span>
+    </div>
+    <div class="spec-item">
+      <span>Internal Battery</span>
+      <span>3.7V 350mAh Solid-State LiPo</span>
+    </div>
+    <div class="spec-item">
+      <span>Mission Runtime</span>
+      <span class="highlight-emerald">72 Hours Continuous Logging</span>
+    </div>
+    <div class="spec-item">
+      <span>Environmental Grade</span>
+      <span>IP67 Conformal Nano-Coated</span>
+    </div>
+
+    <div class="component-card" id="component-card">
+      <div class="comp-name" id="comp-title">Nordic nRF52840 SoC</div>
+      <div class="comp-role" id="comp-role">Master MCU & Encrypted BLE 5.3 Radio</div>
+      <div class="comp-desc" id="comp-desc">
+        64 MHz ARM Cortex-M4F with 1MB Flash / 256KB RAM. Executes real-time baseline impedance drift filtering and broadcasts AES-128 encrypted telemetry to Node A (Rifle Grip Hub).
+      </div>
+    </div>
+
+    <div class="impedance-graph-box">
+      <div class="graph-title">
+        <span>TRANSTHORACIC IMPEDANCE (Z)</span>
+        <span id="impedance-metric" class="highlight-emerald">35.4 Ω (NORMAL)</span>
+      </div>
+      <canvas id="impedance-chart" width="280" height="55"></canvas>
+    </div>
+  </div>
+
+  <div class="bottom-hud">
+    <div class="hud-tip">
+      <span class="key-badge">L-CLICK + DRAG</span> Orbit
+    </div>
+    <div class="hud-tip">
+      <span class="key-badge">SCROLL</span> Zoom
+    </div>
+    <div class="hud-tip">
+      <span class="key-badge">R-CLICK + DRAG</span> Pan
+    </div>
+    <div class="hud-tip">
+      <span class="key-badge">CLICK COMPONENT</span> Inspect Specs
+    </div>
+  </div>
+
+  <div id="labels-container" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 6;"></div>
+
+  <script>
+    /* =========================================================================
+       PRANASENSE NODE B - HIGH-FIDELITY 3D VISUALIZATION ENGINE
+       ========================================================================= */
+
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070b12);
+    scene.fog = new THREE.FogExp2(0x070b12, 0.0028);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
+    // Positioned slightly closer and better angled
+    camera.position.set(0, 75, 125);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.35; // Bright, punchy exposure
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.05;
+    controls.maxPolarAngle = Math.PI / 2 + 0.15;
+    controls.minDistance = 25;
+    controls.maxDistance = 280;
+    controls.target.set(0, 2, 0);
+
+    /* =========================================================================
+       PRO STUDIO LIGHTING RIG (Crisp Highlights & Rim Contrast)
+       ========================================================================= */
+    const ambientLight = new THREE.AmbientLight(0xdce7f5, 0.85);
+    scene.add(ambientLight);
+
+    // Primary High Key Light
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.8);
+    keyLight.position.set(50, 100, 60);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.bias = -0.0001;
+    scene.add(keyLight);
+
+    // Cyber Cyan Fill Light
+    const fillCyan = new THREE.DirectionalLight(0x00f2fe, 1.4);
+    fillCyan.position.set(-70, 45, -40);
+    scene.add(fillCyan);
+
+    // Amber Medical Accent Rim Light
+    const rimAmber = new THREE.DirectionalLight(0xffb703, 0.9);
+    rimAmber.position.set(60, -30, -50);
+    scene.add(rimAmber);
+
+    // Subtle Ground Glow Grid
+    const gridHelper = new THREE.GridHelper(260, 26, 0x00e5ff, 0x14283c);
+    gridHelper.position.y = -36;
+    gridHelper.material.opacity = 0.45;
+    gridHelper.material.transparent = true;
+    scene.add(gridHelper);
+
+    /* =========================================================================
+       HIGH-DETAIL PROCEDURAL TEXTURES
+       ========================================================================= */
+    // 1. High-Density PCB Texture with Gold Bus Traces & Silk-screen
+    function createDetailedPCBTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 2048;
+      canvas.height = 1024;
+      const ctx = canvas.getContext('2d');
+
+      // Polyimide Matte Forest Green / Dark Emerald Base
+      ctx.fillStyle = '#082115';
+      ctx.fillRect(0, 0, 2048, 1024);
+
+      // Subtle copper ground fill pattern
+      ctx.fillStyle = 'rgba(10, 40, 26, 0.7)';
+      for (let x = 0; x < 2048; x += 16) {
+        ctx.fillRect(x, 0, 8, 1024);
+      }
+
+      // Bright Gold Circuit Traces
+      ctx.strokeStyle = '#f4c430';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 6;
+
+      // Differential bus lines from electrodes to AD5933 AFE
+      const traceY = [360, 390, 420, 450, 480, 510, 540, 570, 600, 630];
+      traceY.forEach((y, i) => {
+        ctx.beginPath();
+        ctx.moveTo(180, y);
+        ctx.lineTo(650, y);
+        ctx.lineTo(820, 460 + i * 14);
+        ctx.lineTo(1228, 460 + i * 14);
+        ctx.lineTo(1398, y);
+        ctx.lineTo(1868, y);
+        ctx.stroke();
+      });
+
+      // Grounding via rings (Gold Plated Through Holes)
+      ctx.fillStyle = '#ffd700';
+      ctx.shadowBlur = 2;
+      for (let x = 140; x < 1920; x += 48) {
+        for (let y = 200; y < 824; y += 44) {
+          if (Math.random() > 0.4) {
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Crisp White Silk Screen
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowBlur = 0;
+      ctx.font = 'bold 24px "JetBrains Mono", monospace';
+      ctx.fillText('PRANASENSE // NODE B [THORACIC BIOIMPEDANCE ENGINE]', 680, 320);
+      ctx.font = '20px "JetBrains Mono", monospace';
+      ctx.fillText('NORDIC nRF52840 SoC // AD5933 50kHz AFE // AES-128 MESH', 680, 360);
+
+      // Electrode Pinout labels
+      ctx.fillStyle = '#ffaa00';
+      ctx.font = 'bold 22px monospace';
+      ctx.fillText('[E1: DRIVE I+]', 200, 310);
+      ctx.fillStyle = '#00e5ff';
+      ctx.fillText('[E2: SENSE V+]', 480, 310);
+      ctx.fillText('[E3: SENSE V-]', 1380, 310);
+      ctx.fillStyle = '#ffaa00';
+      ctx.fillText('[E4: DRIVE I-]', 1660, 310);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const pcbTexture = createDetailedPCBTexture();
+
+    /* =========================================================================
+       3D HAPE PATCH HIERARCHY
+       ========================================================================= */
+    const patchRoot = new THREE.Group();
+    scene.add(patchRoot);
+
+    const layer1_Adhesive = new THREE.Group(); // Layer 1: Skin Adhesive & 4x Electrodes
+    const layer2_FPC = new THREE.Group();      // Layer 2: Flexible Polyimide FPC
+    const layer3_Components = new THREE.Group();// Layer 3: PCB, Chips, Battery
+    const layer4_Housing = new THREE.Group();   // Layer 4: Medical Enclosure & Pod
+
+    patchRoot.add(layer1_Adhesive);
+    patchRoot.add(layer2_FPC);
+    patchRoot.add(layer3_Components);
+    patchRoot.add(layer4_Housing);
+
+    const interactiveObjects = [];
+
+    // Ergonomic butterfly wing contour shape
+    function createWingShape(width, height, radius) {
+      const shape = new THREE.Shape();
+      const w = width / 2;
+      const h = height / 2;
+      const r = radius;
+
+      shape.moveTo(-w + r, -h);
+      shape.quadraticCurveTo(0, -h + 5, w - r, -h);
+      shape.quadraticCurveTo(w, -h, w, -h + r);
+      shape.lineTo(w, h - r);
+      shape.quadraticCurveTo(w, h, w - r, h);
+      shape.quadraticCurveTo(0, h - 5, -w + r, h);
+      shape.quadraticCurveTo(-w, h, -w, h - r);
+      shape.lineTo(-w, -h + r);
+      shape.quadraticCurveTo(-w, -h, -w + r, -h);
+
+      return shape;
+    }
+
+    const patchShape = createWingShape(114, 52, 14);
+
+    /* -------------------------------------------------------------------------
+       LAYER 1: SKIN CONTACT ADHESIVE & 4x Ag/AgCl HYDROGEL ELECTRODES
+       ------------------------------------------------------------------------- */
+    // Adhesive foam underside (Medical Tan / Off-White)
+    const adhesiveGeo = new THREE.ExtrudeGeometry(patchShape, {
+      steps: 2, depth: 1.2, bevelEnabled: true, bevelThickness: 0.4, bevelSize: 0.4, bevelSegments: 4
+    });
+    adhesiveGeo.center();
+    adhesiveGeo.rotateX(Math.PI / 2);
+
+    const adhesiveMat = new THREE.MeshStandardMaterial({
+      color: 0xf1efe7,
+      roughness: 0.85,
+      metalness: 0.05
+    });
+    const adhesiveMesh = new THREE.Mesh(adhesiveGeo, adhesiveMat);
+    adhesiveMesh.position.y = -3.2;
+    adhesiveMesh.receiveShadow = true;
+    adhesiveMesh.userData = {
+      name: "Hypoallergenic Medical Adhesive Base",
+      role: "Skin Interface & Mechanical Fixation",
+      desc: "Breathable, sweat-resistant hydrocolloid adhesive engineered for 72-hour continuous thoracic adhesion during rigorous military tactical movement and low-temperature mountain ascents."
+    };
+    interactiveObjects.push(adhesiveMesh);
+    layer1_Adhesive.add(adhesiveMesh);
+
+    // 4 Ag/AgCl Electrodes (Tetrapolar Array)
+    const electrodeConfigs = [
+      { x: -44, z: 0, label: "DRIVE I+ (Outer Left)", type: "drive", id: "E1" },
+      { x: -18, z: 0, label: "SENSE V+ (Inner Left)", type: "sense", id: "E2" },
+      { x:  18, z: 0, label: "SENSE V- (Inner Right)", type: "sense", id: "E3" },
+      { x:  44, z: 0, label: "DRIVE I- (Outer Right)", type: "drive", id: "E4" }
+    ];
+
+    electrodeConfigs.forEach((pos) => {
+      const elecGroup = new THREE.Group();
+      elecGroup.position.set(pos.x, -3.9, pos.z);
+
+      // Silver/Chloride Conductive Cup
+      const cupGeo = new THREE.CylinderGeometry(7.5, 7.8, 1.2, 32);
+      const cupMat = new THREE.MeshStandardMaterial({
+        color: 0xd8e2dc,
+        metalness: 0.92,
+        roughness: 0.15
+      });
+      const cupMesh = new THREE.Mesh(cupGeo, cupMat);
+      elecGroup.add(cupMesh);
+
+      // Moist Hydrogel Core
+      const gelGeo = new THREE.CylinderGeometry(5.6, 5.6, 1.4, 32);
+      const isDrive = pos.type === "drive";
+      const gelMat = new THREE.MeshStandardMaterial({
+        color: isDrive ? 0xffaa00 : 0x00e5ff,
+        emissive: isDrive ? 0xff8800 : 0x00bbdd,
+        emissiveIntensity: 0.65,
+        roughness: 0.25,
+        transparent: true,
+        opacity: 0.92
+      });
+      const gelMesh = new THREE.Mesh(gelGeo, gelMat);
+      gelMesh.position.y = -0.2;
+      elecGroup.add(gelMesh);
+
+      // Gold Snap Stud Contact (Pass-through to FPC)
+      const studGeo = new THREE.CylinderGeometry(1.8, 2.4, 2.8, 16);
+      const studMat = new THREE.MeshStandardMaterial({ color: 0xffd700, metalness: 0.95, roughness: 0.2 });
+      const studMesh = new THREE.Mesh(studGeo, studMat);
+      studMesh.position.y = 1.6;
+      elecGroup.add(studMesh);
+
+      elecGroup.userData = {
+        name: `Ag/AgCl Electrode ${pos.id} [${pos.type.toUpperCase()}]`,
+        role: isDrive ? "50 kHz AC Microcurrent Injection (<100µA RMS)" : "Transthoracic Bio-potential Voltage Pickup",
+        desc: isDrive 
+          ? `Outer drive electrode ${pos.id}. Injects a constant 50 kHz AC microcurrent through the pulmonary capillary bed without cardiac excitation (IEC 60601-1 BF compliant).`
+          : `Inner sense electrode ${pos.id}. Measures micro-voltage drops across the thorax to compute real-time impedance Z = V / I with zero electrode polarization artifacts.`
+      };
+
+      cupMesh.userData = elecGroup.userData;
+      gelMesh.userData = elecGroup.userData;
+      interactiveObjects.push(cupMesh, gelMesh);
+
+      layer1_Adhesive.add(elecGroup);
+    });
+
+    /* -------------------------------------------------------------------------
+       LAYER 2: FLEXIBLE POLYIMIDE FPC INTERCONNECT
+       ------------------------------------------------------------------------- */
+    const fpcGeo = new THREE.ExtrudeGeometry(createWingShape(110, 48, 12), {
+      steps: 1, depth: 0.5, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.15, bevelSegments: 2
+    });
+    fpcGeo.center();
+    fpcGeo.rotateX(Math.PI / 2);
+
+    const fpcMat = new THREE.MeshStandardMaterial({
+      map: pcbTexture,
+      bumpMap: pcbTexture,
+      bumpScale: 0.05,
+      roughness: 0.35,
+      metalness: 0.35
+    });
+
+    const fpcMesh = new THREE.Mesh(fpcGeo, fpcMat);
+    fpcMesh.position.y = -0.6;
+    fpcMesh.receiveShadow = true;
+    fpcMesh.castShadow = true;
+    fpcMesh.userData = {
+      name: "Flexible Polyimide (Kapton) FPC Substrate",
+      role: "Conformal Multi-Layer Circuit Bus",
+      desc: "Ultra-thin 0.5mm flexible printed circuit. Seamlessly routes 4-wire Kelvin traces between the thoracic electrodes and the central processing pod while naturally bending with soldier thoracic chest excursions."
+    };
+    interactiveObjects.push(fpcMesh);
+    layer2_FPC.add(fpcMesh);
+
+    /* -------------------------------------------------------------------------
+       LAYER 3: CORE ELECTRONICS, SENSORS & BATTERY POD
+       ------------------------------------------------------------------------- */
+    // Main Rigid PCB Carrier
+    const pcbBoardGeo = new THREE.BoxGeometry(48, 1.4, 28);
+    const pcbBoardMat = new THREE.MeshStandardMaterial({ color: 0x092618, roughness: 0.5, metalness: 0.2 });
+    const pcbBoard = new THREE.Mesh(pcbBoardGeo, pcbBoardMat);
+    pcbBoard.position.set(0, 0.8, 0);
+    pcbBoard.receiveShadow = true;
+    pcbBoard.castShadow = true;
+    layer3_Components.add(pcbBoard);
+
+    // Helper: Create Realistic IC with Silver Leads / Pins
+    function createDetailedIC(w, h, d, name, role, desc, chipLabel, labelColor) {
+      const chipGroup = new THREE.Group();
+
+      // Black Epoxy Body
+      const bodyGeo = new THREE.BoxGeometry(w, h, d);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.35, metalness: 0.4 });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.castShadow = true;
+      chipGroup.add(body);
+
+      // Silk screen label on top
+      const cCanvas = document.createElement('canvas');
+      cCanvas.width = 256; cCanvas.height = 128;
+      const cCtx = cCanvas.getContext('2d');
+      cCtx.fillStyle = '#141820'; cCtx.fillRect(0, 0, 256, 128);
+      cCtx.fillStyle = labelColor || '#00e5ff';
+      cCtx.font = 'bold 24px monospace';
+      cCtx.fillText(chipLabel, 20, 50);
+      cCtx.fillStyle = '#ffffff';
+      cCtx.font = '16px monospace';
+      cCtx.fillText('PRANASENSE', 20, 85);
+      const cTex = new THREE.CanvasTexture(cCanvas);
+      const labelMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w * 0.9, d * 0.85),
+        new THREE.MeshBasicMaterial({ map: cTex })
+      );
+      labelMesh.rotation.x = -Math.PI / 2;
+      labelMesh.position.y = h / 2 + 0.02;
+      chipGroup.add(labelMesh);
+
+      // Silver Pins on both sides
+      const pinMat = new THREE.MeshStandardMaterial({ color: 0xd0d7de, metalness: 0.95, roughness: 0.15 });
+      const numPins = 6;
+      for (let i = 0; i < numPins; i++) {
+        const offset = -w/2 + 1.2 + i * (w - 2.4) / (numPins - 1);
+        const pin1 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.4, 0.9), pinMat);
+        pin1.position.set(offset, -h/2 + 0.2, d/2 + 0.4);
+        chipGroup.add(pin1);
+
+        const pin2 = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.4, 0.9), pinMat);
+        pin2.position.set(offset, -h/2 + 0.2, -d/2 - 0.4);
+        chipGroup.add(pin2);
+      }
+
+      chipGroup.userData = { name, role, desc };
+      body.userData = chipGroup.userData;
+      interactiveObjects.push(body);
+
+      return chipGroup;
+    }
+
+    // 1. Nordic nRF52840 SoC
+    const nrfModule = createDetailedIC(
+      15, 2.0, 13,
+      "Nordic nRF52840 Cortex-M4F SoC",
+      "Master Processing & Encrypted BLE 5.3 Radio",
+      "64 MHz 32-bit ARM Cortex-M4F with 1MB Flash / 256KB RAM. Directly processes real-time baseline bioimpedance signals and transmits encrypted packets to Node A.",
+      "nRF52840", "#00e5ff"
+    );
+    nrfModule.position.set(-11, 2.4, -4);
+    layer3_Components.add(nrfModule);
+
+    // 2. Analog Devices AD5933 Bioimpedance Engine
+    const adModule = createDetailedIC(
+      11, 1.8, 11,
+      "Analog Devices AD5933 Bioimpedance AFE",
+      "High-Precision 12-bit Impedance Converter",
+      "Combines an on-board frequency DDS generator with a 12-bit 1MSPS ADC. Excites thoracic tissue with 50 kHz sine wave and measures complex impedance (Magnitude & Phase) at 0.1 Ω resolution.",
+      "AD5933", "#ffaa00"
+    );
+    adModule.position.set(8, 2.3, -4);
+    layer3_Components.add(adModule);
+
+    // 3. 3.7V 350mAh Solid-State LiPo Battery with Foil Texture
+    const battGroup = new THREE.Group();
+    battGroup.position.set(0, 2.4, 7);
+
+    const battGeo = new THREE.BoxGeometry(34, 2.4, 11);
+    const battMat = new THREE.MeshStandardMaterial({
+      color: 0x242d38,
+      metalness: 0.88,
+      roughness: 0.25
+    });
+    const battMesh = new THREE.Mesh(battGeo, battMat);
+    battMesh.castShadow = true;
+    battGroup.add(battMesh);
+
+    // Battery Silk Label
+    const bCanvas = document.createElement('canvas');
+    bCanvas.width = 512; bCanvas.height = 128;
+    const bCtx = bCanvas.getContext('2d');
+    bCtx.fillStyle = '#1c2430'; bCtx.fillRect(0,0,512,128);
+    bCtx.fillStyle = '#00ff88'; bCtx.font = 'bold 26px monospace';
+    bCtx.fillText('LiPo 3.7V 350mAh // 1.295 Wh', 30, 50);
+    bCtx.fillStyle = '#cbd5e1'; bCtx.font = '18px monospace';
+    bCtx.fillText('UN38.3 MEDICAL CERTIFIED // SUB-ZERO SAFE', 30, 90);
+    const bTex = new THREE.CanvasTexture(bCanvas);
+    const bLabel = new THREE.Mesh(
+      new THREE.PlaneGeometry(32, 9),
+      new THREE.MeshBasicMaterial({ map: bTex })
+    );
+    bLabel.rotation.x = -Math.PI / 2;
+    bLabel.position.y = 1.25;
+    battGroup.add(bLabel);
+
+    // Red/Black Battery Lead Wires
+    const wireRed = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.5, 3.5, 8),
+      new THREE.MeshStandardMaterial({ color: 0xff2222, roughness: 0.3 })
+    );
+    wireRed.rotation.z = Math.PI / 2;
+    wireRed.position.set(18.5, 0.4, -2);
+    battGroup.add(wireRed);
+
+    const wireBlack = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.5, 3.5, 8),
+      new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 })
+    );
+    wireBlack.rotation.z = Math.PI / 2;
+    wireBlack.position.set(18.5, 0.4, 2);
+    battGroup.add(wireBlack);
+
+    battGroup.userData = {
+      name: "3.7V 350mAh Low-Profile LiPo Battery",
+      role: "Autonomous Power Unit (72-Hour Runtime)",
+      desc: "Sub-zero rated flexible lithium polymer cell. Powers continuous 50 kHz impedance logging for over 72 hours under duty-cycled telemetry without recharging."
+    };
+    battMesh.userData = battGroup.userData;
+    interactiveObjects.push(battMesh);
+    layer3_Components.add(battGroup);
+
+    // 4. Ceramic RF Chip Antenna (2.4 GHz)
+    const antGeo = new THREE.BoxGeometry(4.5, 1.6, 2.2);
+    const antMat = new THREE.MeshStandardMaterial({ color: 0x3d5a80, metalness: 0.6, roughness: 0.25 });
+    const antenna = new THREE.Mesh(antGeo, antMat);
+    antenna.position.set(-20.5, 2.3, -8);
+    antenna.userData = {
+      name: "2.4 GHz Miniature Ceramic Antenna",
+      role: "BLE 5.3 Wireless Link to Node A",
+      desc: "High-efficiency miniature dielectric ceramic antenna with +4 dBm transmission power. Penetrates heavy winter tactical clothing to ensure reliable telemetry to the rifle grip hub."
+    };
+    interactiveObjects.push(antenna);
+    layer3_Components.add(antenna);
+
+    // SMD Quartz Crystal Oscillator (32.768 kHz RTC)
+    const xtalGeo = new THREE.BoxGeometry(3.2, 1.2, 2.5);
+    const xtalMat = new THREE.MeshStandardMaterial({ color: 0xe0e1dd, metalness: 0.95, roughness: 0.1 });
+    const xtal = new THREE.Mesh(xtalGeo, xtalMat);
+    xtal.position.set(-20.5, 2.1, 0);
+    layer3_Components.add(xtal);
+
+    // Status RGB LED
+    const ledGeo = new THREE.CylinderGeometry(1.4, 1.4, 1.6, 16);
+    const ledMat = new THREE.MeshStandardMaterial({
+      color: 0x00ff88,
+      emissive: 0x00ff88,
+      emissiveIntensity: 0.9,
+      roughness: 0.2
+    });
+    const statusLed = new THREE.Mesh(ledGeo, ledMat);
+    statusLed.position.set(19.5, 2.6, 7);
+    statusLed.userData = {
+      name: "Tactical Diagnostic RGB Indicator",
+      role: "Visual Hardware Status & Fluid Alert",
+      desc: "Pulsing green indicates healthy baseline transthoracic impedance. Flashes rapid crimson / amber if fluid accumulation crosses the clinical threshold."
+    };
+    interactiveObjects.push(statusLed);
+    layer3_Components.add(statusLed);
+
+    /* -------------------------------------------------------------------------
+       LAYER 4: TOP HOUSING & MEDICAL OVERMOLD ENCLOSURE
+       ------------------------------------------------------------------------- */
+    // Top Wing Silicone Casing (Light High-Contrast Medical Slate/White)
+    const topWingGeo = new THREE.ExtrudeGeometry(patchShape, {
+      steps: 2, depth: 2.2, bevelEnabled: true, bevelThickness: 0.8, bevelSize: 0.8, bevelSegments: 6
+    });
+    topWingGeo.center();
+    topWingGeo.rotateX(Math.PI / 2);
+
+    const housingMat = new THREE.MeshPhysicalMaterial({
+      color: 0xdbe4ee,        // Sleek medical white/slate
+      roughness: 0.35,
+      metalness: 0.15,
+      transmission: 0.0,      // Solid by default for tangibility
+      opacity: 1.0,
+      transparent: false,
+      clearcoat: 0.4,
+      clearcoatRoughness: 0.2
+    });
+
+    const topWing = new THREE.Mesh(topWingGeo, housingMat);
+    topWing.position.y = 4.6;
+    topWing.castShadow = true;
+    topWing.receiveShadow = true;
+    layer4_Housing.add(topWing);
+
+    // Central Pod Housing (Dark Contrast Tough Enclosure)
+    const domeShape = new THREE.Shape();
+    const dw = 26, dh = 17, dr = 7;
+    domeShape.moveTo(-dw + dr, -dh);
+    domeShape.lineTo(dw - dr, -dh);
+    domeShape.quadraticCurveTo(dw, -dh, dw, -dh + dr);
+    domeShape.lineTo(dw, dh - dr);
+    domeShape.quadraticCurveTo(dw, dh, dw - dr, dh);
+    domeShape.lineTo(-dw + dr, dh);
+    domeShape.quadraticCurveTo(-dw, dh, -dw, dh - dr);
+    domeShape.lineTo(-dw, -dh + dr);
+    domeShape.quadraticCurveTo(-dw, -dh, -dw + dr, -dh);
+
+    const podGeo = new THREE.ExtrudeGeometry(domeShape, {
+      steps: 3, depth: 5.4, bevelEnabled: true, bevelThickness: 1.4, bevelSize: 1.4, bevelSegments: 6
+    });
+    podGeo.center();
+    podGeo.rotateX(Math.PI / 2);
+
+    const podMat = new THREE.MeshStandardMaterial({
+      color: 0x182433,
+      metalness: 0.4,
+      roughness: 0.35
+    });
+
+    const podMesh = new THREE.Mesh(podGeo, podMat);
+    podMesh.position.set(0, 6.8, 0);
+    podMesh.castShadow = true;
+    podMesh.receiveShadow = true;
+    podMesh.userData = {
+      name: "IP67 Polyurethane Hermetic Electronics Pod",
+      role: "Environmental Defense & EMI Shielding",
+      desc: "Shock-proof, sweat-proof, and sub-zero rated (-40°C) sealed enclosure. Protects sensitive 50 kHz bioimpedance instrumentation from extreme high-altitude moisture and ballistic vest pressure."
+    };
+    interactiveObjects.push(podMesh);
+    layer4_Housing.add(podMesh);
+
+    // Silk Screen Graphics on Top Pod Cover
+    const podLogoCanvas = document.createElement('canvas');
+    podLogoCanvas.width = 1024; podLogoCanvas.height = 512;
+    const pCtx = podLogoCanvas.getContext('2d');
+    pCtx.clearRect(0,0,1024,512);
+
+    // Outer Cyan Frame
+    pCtx.strokeStyle = '#00e5ff';
+    pCtx.lineWidth = 8;
+    pCtx.strokeRect(50, 50, 924, 412);
+
+    // Branding & Specs
+    pCtx.fillStyle = '#ffffff';
+    pCtx.font = 'bold 72px "Orbitron", sans-serif';
+    pCtx.fillText('PRANASENSE', 100, 180);
+
+    pCtx.fillStyle = '#00e5ff';
+    pCtx.font = 'bold 44px "JetBrains Mono", monospace';
+    pCtx.fillText('NODE B // HAPE BIOIMPEDANCE', 100, 255);
+
+    pCtx.fillStyle = '#ffaa00';
+    pCtx.font = '36px "JetBrains Mono", monospace';
+    pCtx.fillText('TETRAPOLAR AFE (50kHz) // IP67 SEALED', 100, 335);
+
+    pCtx.fillStyle = '#00ff88';
+    pCtx.font = '32px "JetBrains Mono", monospace';
+    pCtx.fillText('SIH 2026 // DEFENSE TELEMETRY', 100, 400);
+
+    const podLogoTex = new THREE.CanvasTexture(podLogoCanvas);
+    const podLogoPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(38, 19),
+      new THREE.MeshBasicMaterial({ map: podLogoTex, transparent: true, opacity: 0.95 })
+    );
+    podLogoPlane.rotation.x = -Math.PI / 2;
+    podLogoPlane.position.set(0, 9.8, 0);
+    layer4_Housing.add(podLogoPlane);
+
+    /* =========================================================================
+       DYNAMIC 50kHz E-FIELD STREAMLINES & CURRENT FLOW PARTICLES
+       ========================================================================= */
+    const eFieldGroup = new THREE.Group();
+    scene.add(eFieldGroup);
+
+    const eFieldCurves = [];
+    const arcConfigs = [
+      { start: -44, end: 44, h: -15, col: 0x00e5ff, r: 0 },
+      { start: -44, end: -18, h: -9, col: 0x00e5ff, r: 6 },
+      { start: -18, end: 18, h: -20, col: 0x00ff88, r: 0 },
+      { start: 18, end: 44, h: -9, col: 0x00e5ff, r: -6 },
+      { start: -36, end: 36, h: -13, col: 0x00e5ff, r: 8 },
+      { start: -44, end: 44, h: -26, col: 0x0088ff, r: -8 }
+    ];
+
+    arcConfigs.forEach((cfg) => {
+      const curve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(cfg.start, -4.5, cfg.r),
+        new THREE.Vector3((cfg.start + cfg.end) / 2, cfg.h, cfg.r * 1.5),
+        new THREE.Vector3(cfg.end, -4.5, cfg.r)
+      );
+
+      const pts = curve.getPoints(50);
+      const geom = new THREE.BufferGeometry().setFromPoints(pts);
+
+      const mat = new THREE.LineDashedMaterial({
+        color: cfg.col,
+        dashSize: 4.0,
+        gapSize: 2.2,
+        linewidth: 3,
+        transparent: true,
+        opacity: 0.85
+      });
+
+      const line = new THREE.Line(geom, mat);
+      line.computeLineDistances();
+      eFieldGroup.add(line);
+      eFieldCurves.push(line);
+    });
+
+    /* =========================================================================
+       3D ANNOTATION PINS (Hotspots)
+       ========================================================================= */
+    const hotspotsData = [
+      { pos: new THREE.Vector3(-44, -2.5, 0), text: "DRIVE I+ (50 kHz Excitation)" },
+      { pos: new THREE.Vector3(-18, -2.5, 0), text: "SENSE V+ (Bio-voltage Drop)" },
+      { pos: new THREE.Vector3(18, -2.5, 0), text: "SENSE V- (Bio-voltage Drop)" },
+      { pos: new THREE.Vector3(44, -2.5, 0), text: "DRIVE I- (Ground Return)" },
+      { pos: new THREE.Vector3(-11, 4.5, -4), text: "Nordic nRF52840 SoC (BLE 5.3)" },
+      { pos: new THREE.Vector3(8, 4.5, -4), text: "AD5933 Impedance Converter" },
+      { pos: new THREE.Vector3(0, 4.5, 7), text: "3.7V 350mAh LiPo Battery" },
+      { pos: new THREE.Vector3(19.5, 4.5, 7), text: "Diagnostic Status LED" }
+    ];
+
+    const labelsContainer = document.getElementById('labels-container');
+    const hotspotElements = [];
+
+    hotspotsData.forEach((h) => {
+      const div = document.createElement('div');
+      div.className = 'hotspot-label';
+      div.innerText = h.text;
+      labelsContainer.appendChild(div);
+
+      hotspotElements.push({
+        elem: div,
+        pos3d: h.pos
+      });
+    });
+
+    let hotspotsVisible = true; // Enabled by default for immediate clarity
+
+    // Exploded View Floating Layer Callouts
+    const layerCalloutsData = [
+      { id: "callout-l4", text: "LAYER 4: IP67 Silicone & PU Enclosure", targetGroup: layer4_Housing },
+      { id: "callout-l3", text: "LAYER 3: Main Board (nRF52840 + AD5933 + LiPo)", targetGroup: layer3_Components },
+      { id: "callout-l2", text: "LAYER 2: Flexible Polyimide FPC Interconnect", targetGroup: layer2_FPC },
+      { id: "callout-l1", text: "LAYER 1: Skin Adhesive & 4x Ag/AgCl Electrodes", targetGroup: layer1_Adhesive }
+    ];
+
+    const layerCalloutElements = layerCalloutsData.map((item) => {
+      const div = document.createElement('div');
+      div.className = 'layer-callout';
+      div.innerText = item.text;
+      labelsContainer.appendChild(div);
+      return { div, group: item.targetGroup };
+    });
+
+    function updateFloatingUI() {
+      const tempV = new THREE.Vector3();
+
+      // Hotspots update
+      if (hotspotsVisible) {
+        hotspotElements.forEach(item => {
+          tempV.copy(item.pos3d);
+          tempV.applyMatrix4(patchRoot.matrixWorld);
+          tempV.project(camera);
+
+          if (tempV.z > 1.0) {
+            item.elem.classList.remove('visible');
+            return;
+          }
+
+          const x = (tempV.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-(tempV.y * 0.5) + 0.5) * window.innerHeight;
+
+          item.elem.style.left = `${x}px`;
+          item.elem.style.top = `${y}px`;
+          item.elem.classList.add('visible');
+        });
+      } else {
+        hotspotElements.forEach(item => item.elem.classList.remove('visible'));
+      }
+
+      // Layer Callouts update (Only when exploded > 20%)
+      if (explosionProgress > 0.2) {
+        layerCalloutElements.forEach(item => {
+          tempV.set(65, 0, 0); // Position to the right side of layer
+          tempV.applyMatrix4(item.group.matrixWorld);
+          tempV.project(camera);
+
+          if (tempV.z > 1.0) {
+            item.div.classList.remove('visible');
+            return;
+          }
+
+          const x = (tempV.x * 0.5 + 0.5) * window.innerWidth;
+          const y = (-(tempV.y * 0.5) + 0.5) * window.innerHeight;
+
+          item.div.style.left = `${x}px`;
+          item.div.style.top = `${y}px`;
+          item.div.classList.add('visible');
+        });
+      } else {
+        layerCalloutElements.forEach(item => item.div.classList.remove('visible'));
+      }
+    }
+
+    /* =========================================================================
+       LIVE BIOIMPEDANCE MINI-CANVAS GRAPH
+       ========================================================================= */
+    const chartCanvas = document.getElementById('impedance-chart');
+    const chartCtx = chartCanvas.getContext('2d');
+    let impedanceHistory = new Array(50).fill(35.4);
+    let targetBaseline = 35.4;
+    let isHapeState = false;
+
+    function updateImpedanceChart() {
+      const noise = (Math.random() - 0.5) * 0.35;
+      const current = impedanceHistory[impedanceHistory.length - 1];
+      const next = current + (targetBaseline - current) * 0.08 + noise;
+      impedanceHistory.shift();
+      impedanceHistory.push(next);
+
+      const w = chartCanvas.width;
+      const h = chartCanvas.height;
+      chartCtx.clearRect(0, 0, w, h);
+
+      chartCtx.strokeStyle = 'rgba(0, 229, 255, 0.12)';
+      chartCtx.lineWidth = 1;
+      chartCtx.beginPath();
+      chartCtx.moveTo(0, h/2); chartCtx.lineTo(w, h/2);
+      chartCtx.stroke();
+
+      chartCtx.beginPath();
+      const minVal = 18, maxVal = 42;
+      for (let i = 0; i < impedanceHistory.length; i++) {
+        const x = (i / (impedanceHistory.length - 1)) * w;
+        const norm = (impedanceHistory[i] - minVal) / (maxVal - minVal);
+        const y = h - norm * h;
+        if (i === 0) chartCtx.moveTo(x, y);
+        else chartCtx.lineTo(x, y);
+      }
+
+      chartCtx.strokeStyle = isHapeState ? '#ff2a55' : '#00ff88';
+      chartCtx.lineWidth = 2.2;
+      chartCtx.shadowColor = isHapeState ? '#ff2a55' : '#00ff88';
+      chartCtx.shadowBlur = 6;
+      chartCtx.stroke();
+      chartCtx.shadowBlur = 0;
+    }
+
+    setInterval(updateImpedanceChart, 100);
+
+    /* =========================================================================
+       UI CONTROLS & EVENT LISTENERS
+       ========================================================================= */
+    const explodeSlider = document.getElementById('explode-slider');
+    const explodeVal = document.getElementById('explode-val');
+    let explosionProgress = 0;
+
+    explodeSlider.addEventListener('input', (e) => {
+      explosionProgress = e.target.value / 100;
+      explodeVal.innerText = `${e.target.value}%`;
+      applyExplosion(explosionProgress);
+    });
+
+    function applyExplosion(factor) {
+      layer1_Adhesive.position.y = -factor * 26;
+      layer2_FPC.position.y = -factor * 10;
+      layer3_Components.position.y = factor * 16;
+      layer4_Housing.position.y = factor * 42;
+    }
+
+    // X-Ray Hull Toggle
+    let isXray = false;
+    const btnXray = document.getElementById('btn-xray');
+    btnXray.addEventListener('click', () => {
+      isXray = !isXray;
+      btnXray.classList.toggle('active', isXray);
+      housingMat.transmission = isXray ? 0.90 : 0.0;
+      housingMat.transparent = isXray;
+      housingMat.opacity = isXray ? 0.75 : 1.0;
+      housingMat.needsUpdate = true;
+
+      podMat.transparent = isXray;
+      podMat.opacity = isXray ? 0.45 : 1.0;
+      podMat.needsUpdate = true;
+    });
+
+    // Hotspots Toggle
+    const btnLabels = document.getElementById('btn-labels');
+    btnLabels.addEventListener('click', () => {
+      hotspotsVisible = !hotspotsVisible;
+      btnLabels.classList.toggle('active', hotspotsVisible);
+    });
+
+    // E-Field Visualizer
+    let showEField = true;
+    const btnEField = document.getElementById('btn-efield');
+    btnEField.addEventListener('click', () => {
+      showEField = !showEField;
+      btnEField.classList.toggle('active', showEField);
+      eFieldGroup.visible = showEField;
+    });
+
+    // Auto-Rotate
+    let autoRotate = false;
+    const btnAutoRotate = document.getElementById('btn-autorotate');
+    btnAutoRotate.addEventListener('click', () => {
+      autoRotate = !autoRotate;
+      btnAutoRotate.classList.toggle('active', autoRotate);
+      controls.autoRotate = autoRotate;
+      controls.autoRotateSpeed = 1.6;
+    });
+
+    // Clinical Scenarios
+    const btnNorm = document.getElementById('btn-norm');
+    const btnHape = document.getElementById('btn-hape');
+    const activeBadge = document.getElementById('active-badge');
+    const metricLabel = document.getElementById('impedance-metric');
+
+    btnNorm.addEventListener('click', () => {
+      isHapeState = false;
+      targetBaseline = 35.4;
+      btnNorm.classList.add('active');
+      btnHape.classList.remove('active');
+      activeBadge.innerText = 'NOMINAL BASELINE';
+      activeBadge.className = 'highlight-emerald';
+      metricLabel.innerText = '35.4 Ω (NORMAL)';
+      metricLabel.className = 'highlight-emerald';
+
+      statusLed.material.color.setHex(0x00ff88);
+      statusLed.material.emissive.setHex(0x00ff88);
+    });
+
+    btnHape.addEventListener('click', () => {
+      isHapeState = true;
+      targetBaseline = 21.8;
+      btnHape.classList.add('active');
+      btnNorm.classList.remove('active');
+      activeBadge.innerText = 'HAPE FLUID DETECTED';
+      activeBadge.className = 'highlight-amber';
+      metricLabel.innerText = '21.8 Ω (-38% DROP)';
+      metricLabel.className = 'highlight-amber';
+
+      statusLed.material.color.setHex(0xff2a55);
+      statusLed.material.emissive.setHex(0xff2a55);
+    });
+
+    function setCameraView(preset) {
+      if (preset === 'top') gsapAnimateCamera(0, 140, 0, 0, 0, 0);
+      else if (preset === 'iso') gsapAnimateCamera(0, 75, 125, 0, 2, 0);
+      else if (preset === 'under') gsapAnimateCamera(0, -110, 60, 0, -2, 0);
+      else if (preset === 'side') gsapAnimateCamera(140, 15, 0, 0, 0, 0);
+    }
+
+    function gsapAnimateCamera(tx, ty, tz, lx, ly, lz) {
+      const startPos = camera.position.clone();
+      const endPos = new THREE.Vector3(tx, ty, tz);
+      const startTarget = controls.target.clone();
+      const endTarget = new THREE.Vector3(lx, ly, lz);
+
+      let t = 0;
+      const duration = 35;
+      function step() {
+        t++;
+        const p = t / duration;
+        const ease = p < 0.5 ? 2 * p * p : -1 + (4 - 2 * p) * p;
+        camera.position.lerpVectors(startPos, endPos, ease);
+        controls.target.lerpVectors(startTarget, endTarget, ease);
+        controls.update();
+        if (t < duration) requestAnimationFrame(step);
+      }
+      step();
+    }
+
+    /* =========================================================================
+       RAYCASTING HARDWARE INSPECTION
+       ========================================================================= */
+    const raycaster = new THREE.Raycaster();
+    const mouse = new THREE.Vector2();
+
+    const compTitle = document.getElementById('comp-title');
+    const compRole = document.getElementById('comp-role');
+    const compDesc = document.getElementById('comp-desc');
+
+    function onPointerDown(event) {
+      if (event.target.tagName !== 'CANVAS') return;
+
+      mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+      mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+      const intersects = raycaster.intersectObjects(interactiveObjects, true);
+
+      if (intersects.length > 0) {
+        let hit = intersects[0].object;
+        while (hit && !hit.userData.name && hit.parent) {
+          hit = hit.parent;
+        }
+
+        if (hit && hit.userData && hit.userData.name) {
+          compTitle.innerText = hit.userData.name;
+          compRole.innerText = hit.userData.role || "SYSTEM MODULE";
+          compDesc.innerText = hit.userData.desc || "Operational component of Node B.";
+
+          const origScale = hit.scale.clone();
+          hit.scale.multiplyScalar(1.1);
+          setTimeout(() => hit.scale.copy(origScale), 180);
+        }
+      }
+    }
+
+    window.addEventListener('pointerdown', onPointerDown);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    /* =========================================================================
+       ANIMATION LOOP
+       ========================================================================= */
+    let clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const elapsedTime = clock.getElapsedTime();
+
+      if (showEField) {
+        eFieldCurves.forEach((line, idx) => {
+          line.material.dashOffset = -elapsedTime * (14 + idx * 3);
+        });
+      }
+
+      const pulse = 0.5 + 0.5 * Math.sin(elapsedTime * (isHapeState ? 8 : 2.5));
+      statusLed.material.emissiveIntensity = 0.4 + 0.9 * pulse;
+
+      controls.update();
+      updateFloatingUI();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
